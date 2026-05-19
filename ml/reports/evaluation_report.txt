@@ -1,5 +1,5 @@
 THRIVE-AI | STRESS DETECTION MODEL — EVALUATION REPORT
-Generated: 2026-05-14 21:34:00
+Generated: 2026-05-19 13:40:23
 =======================================================
 
 MODEL CONFIGURATION
@@ -12,52 +12,52 @@ MODEL CONFIGURATION
 
 DATASET
   File           : WESAD.csv
-  Total samples  : 1312
+  Total samples  : 2895
   Subjects       : 15
   Labels         : 0=Low Stress, 1=Moderate Stress, 2=High Stress
 
 LOSO CROSS-VALIDATION RESULTS
-  Mean Accuracy  : 0.623 ± 0.141
-  Mean Macro F1  : 0.516 ± 0.167
+  Mean Accuracy  : 0.649 ± 0.142
+  Mean Macro F1  : 0.587 ± 0.177
 
   Per-Subject Breakdown:
   Subject    | Accuracy | Macro F1
   -----------+----------+---------
-  S10        |    0.416 |    0.383
-  S11        |    0.699 |    0.615
-  S13        |    0.419 |    0.301
-  S14        |    0.527 |    0.230
-  S15        |    0.770 |    0.697
-  S16        |    0.920 |    0.866
-  S17        |    0.507 |    0.435
-  S2         |    0.591 |    0.503
-  S3         |    0.445 |    0.321
-  S4         |    0.634 |    0.644
-  S5         |    0.573 |    0.449
-  S6         |    0.662 |    0.524
-  S7         |    0.689 |    0.514
-  S8         |    0.730 |    0.536
-  S9         |    0.770 |    0.717
+  S10        |    0.537 |    0.545
+  S11        |    0.571 |    0.561
+  S13        |    0.388 |    0.385
+  S14        |    0.544 |    0.235
+  S15        |    0.827 |    0.793
+  S16        |    0.916 |    0.906
+  S17        |    0.594 |    0.586
+  S2         |    0.652 |    0.565
+  S3         |    0.474 |    0.354
+  S4         |    0.806 |    0.778
+  S5         |    0.653 |    0.482
+  S6         |    0.634 |    0.582
+  S7         |    0.586 |    0.566
+  S8         |    0.709 |    0.643
+  S9         |    0.840 |    0.818
 
 FEATURE IMPORTANCE (ranked)
-   1. mean_scl                  : 0.24739
-   2. mean_hr                   : 0.16342
-   3. hf_power                  : 0.15953
-   4. sdnn                      : 0.13761
-   5. rmssd                     : 0.10672
-   6. pnn50                     : 0.06786
-   7. mean_scr_amplitude        : 0.06557
-   8. scr_peak_count            : 0.05191
+   1. mean_scl                  : 0.30743
+   2. mean_hr                   : 0.17438
+   3. hf_power                  : 0.11565
+   4. sdnn                      : 0.10684
+   5. mean_scr_amplitude        : 0.10068
+   6. rmssd                     : 0.07207
+   7. scr_peak_count            : 0.06342
+   8. pnn50                     : 0.05954
    9. lf_power                  : 0.00000
   10. lf_hf_ratio               : 0.00000
 
 CLASSIFICATION REPORT (aggregated across all folds)
                  precision    recall  f1-score   support
 
-     Low Stress       0.66      0.65      0.65       694
-Moderate Stress       0.47      0.42      0.44       266
-    High Stress       0.63      0.70      0.66       352
+     Low Stress       0.72      0.70      0.71      1542
+Moderate Stress       0.58      0.68      0.62       740
+    High Stress       0.60      0.50      0.55       613
 
-       accuracy                           0.62      1312
-      macro avg       0.59      0.59      0.59      1312
-   weighted avg       0.61      0.62      0.61      1312
+       accuracy                           0.65      2895
+      macro avg       0.63      0.63      0.63      2895
+   weighted avg       0.65      0.65      0.65      2895

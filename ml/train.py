@@ -78,7 +78,7 @@ def setup_logging() -> logging.Logger:
 def verify_structure(root: Path) -> None:
     """Raise FileNotFoundError if any required path is missing under root."""
     required = [
-        root / "data" / "raw" / "WESAD.csv",
+        root / "data" / "raw" / "wesad_raw" / "WESAD.csv",
         root / "ml" / "models",
         root / "ml" / "plots",
         root / "ml" / "reports",
@@ -100,6 +100,25 @@ def load_and_validate(path: Path, log: logging.Logger) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Dataset missing columns: {sorted(missing)}")
 
+    # Remove duplicate header rows and non-numeric data
+    log.info("Cleaning data: removing duplicate headers and non-numeric rows...")
+    initial_rows = len(df)
+    
+    # Remove rows where 'subject' column contains the string 'subject' (header rows)
+    df = df[df['subject'] != 'subject']
+    
+    # Convert feature columns to numeric, coercing errors to NaN
+    for col in FEATURE_COLS:
+        df[col] = pd.to_numeric(df[col], errors='coerce')
+    
+    # Convert label to numeric, coercing errors to NaN
+    df['label'] = pd.to_numeric(df['label'], errors='coerce')
+    
+    removed = initial_rows - len(df)
+    if removed > 0:
+        log.warning("Removed %d problematic rows (headers/non-numeric data).", removed)
+    
+    # Remove any rows with NaN in required columns
     null_count = df[list(required_cols)].isnull().sum().sum()
     if null_count > 0:
         log.warning("Found %d null values — dropping affected rows.", null_count)
@@ -411,7 +430,7 @@ def main() -> None:
 
     verify_structure(root)
 
-    df = load_and_validate(root / "data" / "raw" / "WESAD.csv", log)
+    df = load_and_validate(root / "data" / "raw" / "wesad_raw" / "WESAD.csv", log)
 
     X = df[FEATURE_COLS].values
     y = df["label"].values
