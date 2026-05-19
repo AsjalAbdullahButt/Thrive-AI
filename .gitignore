@@ -41,7 +41,8 @@ env/
 # Models and data
 ml/models/*
 !ml/models/.gitkeep
-*.joblib
+!ml/models/*.joblib
+!ml/models/metadata.json
 
 # Environment variables
 .env
