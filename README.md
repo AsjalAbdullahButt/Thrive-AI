@@ -50,14 +50,15 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
+| Component | Technology |
 |---|---|
-| 📱 Mobile Frontend | Flutter (Dart) |
-| ⚙️ Backend API | Python, FastAPI |
-| 🧠 AI / ML | Scikit-learn / TensorFlow / Custom Models |
-| 🗄️ Database | MongoDB Atlas |
-| 🔗 Communication | REST APIs |
-| 📡 Sensor Integration | Wearable Device SDKs / BLE |
+| 🧠 ML Framework | Scikit-learn (Random Forest) |
+| 📊 Data Processing | Pandas, NumPy |
+| 📈 Visualization | Matplotlib |
+| 🐍 Language | Python 3.10+ |
+| 📦 Model Serialization | joblib |
+| 📋 Cross-Validation | Scikit-learn (LOSO) |
+| 🗄️ Dataset | WESAD (Wearable Stress & Affect Detection) |
 
 ---
 
@@ -68,26 +69,48 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 Make sure you have the following installed:
 
 - 🐍 **Python 3.10+**
-- 💙 **Flutter SDK 3.x**
-- 🍃 **MongoDB Atlas** account (or local MongoDB)
-- 📦 **pip** and **pub** (package managers)
+- � **pip** (package manager)
 
 ---
 
-### 🔧 Backend Setup (FastAPI)
+### 🎯 Project Structure
+
+```
+Thrive-AI/
+├── ml/
+│   ├── train.py              # Main training pipeline (LOSO CV + Random Forest)
+│   ├── models/               # Trained models
+│   │   ├── rf_model.joblib   # Random Forest classifier
+│   │   ├── scaler.joblib     # Feature scaler
+│   │   └── metadata.json     # Training metadata & results
+│   ├── plots/                # Evaluation visualizations
+│   │   ├── confusion_matrix.png
+│   │   ├── feature_importance.png
+│   │   └── per_subject_accuracy.png
+│   ├── reports/              # Evaluation reports
+│   │   └── evaluation_report.txt
+│   └── notebooks/            # Jupyter notebooks (exploratory analysis)
+├── data/
+│   ├── raw/
+│   │   └── wesad_raw/
+│   │       └── WESAD.csv     # Dataset (WESAD: Wearable Stress & Affect Detection)
+│   ├── processed/            # Preprocessed data
+│   └── features/             # Feature engineering outputs
+├── requirements.txt          # Python dependencies
+└── README.md
+```
+
+---
+
+### 🔧 ML Setup (Train Stress Detection Model)
 
 **1. Clone the repository**
 ```bash
-git clone https://github.com/your-username/thrive-ai.git
-cd thrive-ai
+git clone https://github.com/AsjalAbdullahButt/Thrive-AI.git
+cd Thrive-AI
 ```
 
-**2. Navigate to the backend directory**
-```bash
-cd backend
-```
-
-**3. Create and activate a virtual environment**
+**2. Create and activate a virtual environment**
 ```bash
 python -m venv venv
 
@@ -98,52 +121,83 @@ venv\Scripts\activate
 source venv/bin/activate
 ```
 
-**4. Install dependencies**
+**3. Install dependencies**
 ```bash
 pip install -r requirements.txt
 ```
 
-**5. Configure environment variables**
+**4. Train the stress detection model**
 
-Create a `.env` file in the `backend/` directory:
-```env
-MONGO_URI=your_mongodb_atlas_connection_string
-DB_NAME=thriveai
-SECRET_KEY=your_secret_key
-```
+The training pipeline uses Leave-One-Subject-Out (LOSO) cross-validation with a Random Forest classifier:
 
-**6. Run the backend server**
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+python ml/train.py
 ```
 
-The API will be live at `http://localhost:8000` 🎉
-API docs available at `http://localhost:8000/docs`
+This will:
+- ✅ Load and clean the WESAD.csv dataset
+- ✅ Run LOSO cross-validation across 15 subjects
+- ✅ Train a Random Forest model on all data
+- ✅ Generate evaluation plots (confusion matrix, feature importance, per-subject accuracy)
+- ✅ Save model artifacts to `ml/models/`
+- ✅ Generate evaluation report to `ml/reports/evaluation_report.txt`
+
+**Output:**
+```
+18:40:18 | INFO | Cleaning data: removing duplicate headers...
+18:40:18 | INFO | Dataset: 2895 rows | 15 subjects | label counts: {0: 1542, 1: 740, 2: 613}
+18:40:22 | INFO | LOSO SUMMARY
+18:40:22 | INFO |   Mean Accuracy : 0.649 ± 0.142
+18:40:22 | INFO |   Mean Macro F1 : 0.587 ± 0.177
+18:40:23 | INFO | All done. Check ml/models/, ml/plots/, ml/reports/
+```
 
 ---
 
-### 📱 Flutter App Setup
+### 📊 Model Performance
 
-**1. Navigate to the Flutter app directory**
-```bash
-cd ../mobile
+**Leave-One-Subject-Out Cross-Validation Results:**
+- **Mean Accuracy:** 64.9% ± 14.2%
+- **Mean Macro F1:** 58.7% ± 17.7%
+- **Best Performers:** S16 (91.6%), S15 (82.7%), S9 (84.0%)
+
+**Top Features (by importance):**
+1. `mean_scl` - Skin conductance level (30.7%)
+2. `mean_hr` - Heart rate (17.4%)
+3. `hf_power` - High frequency power (11.6%)
+4. `sdnn` - RR interval std deviation (10.7%)
+
+---
+
+### 📁 Load and Use the Trained Model
+
+```python
+import joblib
+import numpy as np
+
+# Load model and scaler
+model = joblib.load('ml/models/rf_model.joblib')
+scaler = joblib.load('ml/models/scaler.joblib')
+
+# Example: predict stress level from 10 features
+features = np.array([[75.13, 351.02, 234.37, 0.69, 0.0, 0.007, 0.0, 0.41, 4.0, 0.16]])
+features_scaled = scaler.transform(features)
+prediction = model.predict(features_scaled)  # Returns 0 (Low), 1 (Moderate), or 2 (High)
+
+# Get prediction probabilities
+probabilities = model.predict_proba(features_scaled)
 ```
 
-**2. Install Flutter dependencies**
-```bash
-flutter pub get
-```
+---
 
-**3. Configure the API base URL**
+### 🔍 Dataset: WESAD
 
-In `lib/core/constants/api_constants.dart`, update:
-```dart
-const String baseUrl = 'http://localhost:8000'; // or your deployed URL
-```
+**Citation:**
+Schmidt, P., Reiss, A., Dürichen, R., Marberger, C., & Van Laerhoven, K. (2018).
+*Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection*.
+ICMI 2018. https://doi.org/10.1145/3242969.3242985
 
-**4. Run the app**
-```bash
-flutter run
-```
-
-> 💡 Make sure an emulator is running or a physical device is connected.
+**Features:**
+- 10 physiological features derived from wearable sensors
+- 2,895 samples from 15 subjects
+- 3 stress labels: Low (0), Moderate (1), High (2)
