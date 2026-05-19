@@ -175,7 +175,6 @@ This will:
 4. `sdnn` - RR interval std deviation (10.7%)
 
 ---
-
 ## 📁 Load and Use the Trained Model
 
 ```python
