@@ -1,8 +1,6 @@
-<div align="center">
-
 # 🌿 Thrive-AI
 
-### *Your Intelligent Mental Wellness Companion*
+Your Intelligent Mental Wellness Companion
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?style=flat-square&logo=fastapi&logoColor=white)
@@ -12,8 +10,6 @@
 > **Thrive-AI** is an AI-powered mental wellness and stress monitoring framework that leverages wearable sensor data and a conversational AI assistant to help users understand, track, and improve their emotional wellbeing — in real time.
 
 ---
-
-</div>
 
 ## 🧠 About The Project
 
@@ -28,21 +24,25 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 ## ✨ Features
 
 ### 📊 Real-Time Stress Monitoring
+
 - Processes physiological signals from wearable sensors (e.g., heart rate, GSR, SpO2)
 - Continuous stress level inference using trained ML models
 - Visual dashboards showing stress trends over time
 
 ### 🤖 Conversational AI Assistant
+
 - Empathetic, context-aware chatbot for mental wellness support
 - Personalized responses based on the user's current stress profile
 - Guided breathing, journaling prompts, and coping strategies
 
 ### 📱 Mobile-First Experience
+
 - Sleek Flutter mobile app for iOS & Android
 - Intuitive UI with real-time sensor data visualization
 - Seamless onboarding and daily check-in flows
 
 ### 🔐 Secure & Private
+
 - User data handled with privacy-first architecture
 - Sensor data processed and stored securely via backend APIs
 
@@ -51,7 +51,7 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 ## 🛠️ Tech Stack
 
 | Component | Technology |
-|---|---|
+| --- | --- |
 | 🧠 ML Framework | Scikit-learn (Random Forest) |
 | 📊 Data Processing | Pandas, NumPy |
 | 📈 Visualization | Matplotlib |
@@ -69,13 +69,13 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 Make sure you have the following installed:
 
 - 🐍 **Python 3.10+**
-- � **pip** (package manager)
+- 📦 **pip** (package manager)
 
 ---
 
 ### 🎯 Project Structure
 
-```
+```text
 Thrive-AI/
 ├── ml/
 │   ├── train.py              # Main training pipeline (LOSO CV + Random Forest)
@@ -105,12 +105,14 @@ Thrive-AI/
 ### 🔧 ML Setup (Train Stress Detection Model)
 
 **1. Clone the repository**
+
 ```bash
 git clone https://github.com/AsjalAbdullahButt/Thrive-AI.git
 cd Thrive-AI
 ```
 
 **2. Create and activate a virtual environment**
+
 ```bash
 python -m venv venv
 
@@ -122,6 +124,7 @@ source venv/bin/activate
 ```
 
 **3. Install dependencies**
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -135,6 +138,7 @@ python ml/train.py
 ```
 
 This will:
+
 - ✅ Load and clean the WESAD.csv dataset
 - ✅ Run LOSO cross-validation across 15 subjects
 - ✅ Train a Random Forest model on all data
@@ -143,7 +147,8 @@ This will:
 - ✅ Generate evaluation report to `ml/reports/evaluation_report.txt`
 
 **Output:**
-```
+
+```text
 18:40:18 | INFO | Cleaning data: removing duplicate headers...
 18:40:18 | INFO | Dataset: 2895 rows | 15 subjects | label counts: {0: 1542, 1: 740, 2: 613}
 18:40:22 | INFO | LOSO SUMMARY
@@ -154,14 +159,16 @@ This will:
 
 ---
 
-### 📊 Model Performance
+## 📊 Model Performance
 
-**Leave-One-Subject-Out Cross-Validation Results:**
+### Leave-One-Subject-Out Cross-Validation Results
+
 - **Mean Accuracy:** 64.9% ± 14.2%
 - **Mean Macro F1:** 58.7% ± 17.7%
 - **Best Performers:** S16 (91.6%), S15 (82.7%), S9 (84.0%)
 
-**Top Features (by importance):**
+### Top Features (by importance)
+
 1. `mean_scl` - Skin conductance level (30.7%)
 2. `mean_hr` - Heart rate (17.4%)
 3. `hf_power` - High frequency power (11.6%)
@@ -169,7 +176,7 @@ This will:
 
 ---
 
-### 📁 Load and Use the Trained Model
+## 📁 Load and Use the Trained Model
 
 ```python
 import joblib
@@ -190,14 +197,16 @@ probabilities = model.predict_proba(features_scaled)
 
 ---
 
-### 🔍 Dataset: WESAD
+## 🔍 Dataset: WESAD
 
-**Citation:**
+### Citation
+
 Schmidt, P., Reiss, A., Dürichen, R., Marberger, C., & Van Laerhoven, K. (2018).
 *Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection*.
-ICMI 2018. https://doi.org/10.1145/3242969.3242985
+ICMI 2018. [https://doi.org/10.1145/3242969.3242985](https://doi.org/10.1145/3242969.3242985)
 
-**Features:**
+### Dataset Details
+
 - 10 physiological features derived from wearable sensors
 - 2,895 samples from 15 subjects
 - 3 stress labels: Low (0), Moderate (1), High (2)
