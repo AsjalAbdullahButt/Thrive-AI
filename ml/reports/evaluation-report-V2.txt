@@ -1,0 +1,30 @@
+THRIVE-AI | HONEST EVALUATION REPORT (WESAD_clean.csv)
+Generated: 2026-06-23 14:25:46 UTC
+================================================================
+DATASET: 965 windows | 13 subjects (S4-S11,S13-S17) | 8 features
+  3-class counts: baseline=510 stress=161 amusement=294
+  Majority-class baseline -> 3-class 0.528 | binary 0.833
+
+MODEL: RandomForest(n_estimators=200, max_depth=10, min_samples_leaf=2,
+       class_weight='balanced', random_state=42)  + per-subject z-scoring
+Scaling/normalization fit inside each fold's train split (no leakage).
+
+HEADLINE = LOSO (Leave-One-Subject-Out). SKF = StratifiedKFold(5) WINDOW-LEVEL (optimistic).
+
+3-CLASS:
+  LOSO  : acc=0.683  macroF1=0.616  (cold-start raw acc=0.625)
+  SKF   : acc=0.808  macroF1=0.774  [optimistic]
+  LOSO confusion (rows=true 0,1,2):
+    [np.int64(360), np.int64(109), np.int64(41)]
+    [np.int64(108), np.int64(46), np.int64(7)]
+    [np.int64(40), np.int64(1), np.int64(253)]
+
+BINARY stress-vs-rest:
+  LOSO  : acc=0.751  macroF1=0.583  (cold-start raw acc=0.723)
+  SKF   : acc=0.841  macroF1=0.747  [optimistic]
+  LOSO confusion (rows=true 0,1):
+    [np.int64(669), np.int64(135)]
+    [np.int64(105), np.int64(56)]
+
+NOTE: Binary 'accuracy' ~ the 0.833 majority baseline; judge by macro-F1 / stress recall.
+GradientBoosting reached higher accuracy only by abandoning the stress class (recall ~0.15); rejected.
