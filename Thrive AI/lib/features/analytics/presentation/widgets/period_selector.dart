@@ -20,10 +20,10 @@ class PeriodSelector extends StatelessWidget {
   final List<ChartPeriod> periods;
 
   static String labelFor(ChartPeriod period) => switch (period) {
-        ChartPeriod.week => '7D',
-        ChartPeriod.month => '1M',
-        ChartPeriod.quarter => '3M',
-      };
+    ChartPeriod.week => '7D',
+    ChartPeriod.month => '1M',
+    ChartPeriod.quarter => '3M',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +42,10 @@ class PeriodSelector extends StatelessWidget {
               onTap: () => onChanged(period),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: selected == period
                       ? AppColors.teal

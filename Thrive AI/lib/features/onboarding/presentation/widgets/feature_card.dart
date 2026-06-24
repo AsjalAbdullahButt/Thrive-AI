@@ -39,12 +39,12 @@ class FeatureCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTypography.cardTitle.copyWith(fontSize: 14)),
-                const SizedBox(height: 3),
                 Text(
-                  description,
-                  style: AppTypography.bodySmall,
+                  title,
+                  style: AppTypography.cardTitle.copyWith(fontSize: 14),
                 ),
+                const SizedBox(height: 3),
+                Text(description, style: AppTypography.bodySmall),
               ],
             ),
           ),

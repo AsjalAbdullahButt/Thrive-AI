@@ -52,8 +52,10 @@ class SettingsTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label,
-                      style: AppTypography.cardTitle.copyWith(fontSize: 14)),
+                  Text(
+                    label,
+                    style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                  ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(subtitle!, style: AppTypography.caption),
@@ -64,8 +66,11 @@ class SettingsTile extends StatelessWidget {
             if (_isSwitch)
               Switch(value: value!, onChanged: onChanged)
             else
-              const Icon(LucideIcons.chevronRight,
-                  color: AppColors.textLight, size: 20),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: AppColors.textLight,
+                size: 20,
+              ),
           ],
         ),
       ),

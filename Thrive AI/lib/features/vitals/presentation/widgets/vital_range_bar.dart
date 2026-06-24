@@ -90,8 +90,10 @@ class VitalRangeBar extends StatelessWidget {
           children: [
             Text('Low ${low.toStringAsFixed(0)}', style: AppTypography.caption),
             Text('Healthy range', style: AppTypography.caption),
-            Text('High ${high.toStringAsFixed(0)}',
-                style: AppTypography.caption),
+            Text(
+              'High ${high.toStringAsFixed(0)}',
+              style: AppTypography.caption,
+            ),
           ],
         ),
       ],

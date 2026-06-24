@@ -93,8 +93,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Flexible(
-                                child: Text('Mood Trend',
-                                    style: AppTypography.title),
+                                child: Text(
+                                  'Mood Trend',
+                                  style: AppTypography.title,
+                                ),
                               ),
                               PeriodSelector(
                                 selected: _moodPeriod,
@@ -121,18 +123,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => Navigator.pushNamed(
-                                context, AppRoutes.analytics),
+                              context,
+                              AppRoutes.analytics,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
                                   'View detailed analytics',
-                                  style: AppTypography.cardTitle
-                                      .copyWith(color: AppColors.teal),
+                                  style: AppTypography.cardTitle.copyWith(
+                                    color: AppColors.teal,
+                                  ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(LucideIcons.arrowRight,
-                                    color: AppColors.teal, size: 18),
+                                const Icon(
+                                  LucideIcons.arrowRight,
+                                  color: AppColors.teal,
+                                  size: 18,
+                                ),
                               ],
                             ),
                           ),

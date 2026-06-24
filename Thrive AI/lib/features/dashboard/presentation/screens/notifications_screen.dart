@@ -98,14 +98,11 @@ class _NotificationTile extends StatelessWidget {
   final VoidCallback onTap;
 
   (IconData, Color) get _visual => switch (item.kind) {
-        NotificationKind.insight => (
-            LucideIcons.alertTriangle,
-            AppColors.warning
-          ),
-        NotificationKind.reminder => (LucideIcons.pill, AppColors.teal),
-        NotificationKind.sync => (LucideIcons.refreshCw, AppColors.slate),
-        NotificationKind.achievement => (LucideIcons.award, AppColors.success),
-      };
+    NotificationKind.insight => (LucideIcons.alertTriangle, AppColors.warning),
+    NotificationKind.reminder => (LucideIcons.pill, AppColors.teal),
+    NotificationKind.sync => (LucideIcons.refreshCw, AppColors.slate),
+    NotificationKind.achievement => (LucideIcons.award, AppColors.success),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -135,9 +132,10 @@ class _NotificationTile extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(item.title,
-                            style: AppTypography.cardTitle
-                                .copyWith(fontSize: 14)),
+                        child: Text(
+                          item.title,
+                          style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                        ),
                       ),
                       if (!read)
                         Container(
@@ -181,14 +179,20 @@ class _EmptyState extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Icon(LucideIcons.bellOff,
-                color: AppColors.tealDark, size: 30),
+            child: const Icon(
+              LucideIcons.bellOff,
+              color: AppColors.tealDark,
+              size: 30,
+            ),
           ),
           const SizedBox(height: 16),
           Text("You're all caught up", style: AppTypography.title),
           const SizedBox(height: 6),
-          Text('No new notifications right now.',
-              style: AppTypography.body, textAlign: TextAlign.center),
+          Text(
+            'No new notifications right now.',
+            style: AppTypography.body,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );

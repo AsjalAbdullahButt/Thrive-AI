@@ -38,7 +38,10 @@ class WellnessRing extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSub)),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(color: AppColors.textSub),
+        ),
       ],
     );
   }

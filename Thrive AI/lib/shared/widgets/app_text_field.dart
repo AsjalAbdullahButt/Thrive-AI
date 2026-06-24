@@ -62,8 +62,10 @@ class AppTextField extends StatelessWidget {
                 ? null
                 : Icon(prefixIcon, color: AppColors.textLight, size: 20),
             suffixIcon: suffix,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: _border(AppColors.border),
             enabledBorder: _border(AppColors.border),
             focusedBorder: _border(AppColors.teal, width: 1.6),

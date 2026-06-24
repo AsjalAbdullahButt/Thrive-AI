@@ -36,8 +36,10 @@ class VitalListTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(vital.title,
-                    style: AppTypography.cardTitle.copyWith(fontSize: 14)),
+                Text(
+                  vital.title,
+                  style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
@@ -50,9 +52,12 @@ class VitalListTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(vital.statusLabel,
-                        style: AppTypography.caption
-                            .copyWith(color: vital.status.color)),
+                    Text(
+                      vital.statusLabel,
+                      style: AppTypography.caption.copyWith(
+                        color: vital.status.color,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -68,8 +73,11 @@ class VitalListTile extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 8),
-          const Icon(LucideIcons.chevronRight,
-              color: AppColors.textLight, size: 20),
+          const Icon(
+            LucideIcons.chevronRight,
+            color: AppColors.textLight,
+            size: 20,
+          ),
         ],
       ),
     );

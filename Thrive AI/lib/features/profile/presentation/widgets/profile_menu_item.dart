@@ -41,11 +41,16 @@ class ProfileMenuItem extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(label,
-                  style: AppTypography.cardTitle.copyWith(fontSize: 14)),
+              child: Text(
+                label,
+                style: AppTypography.cardTitle.copyWith(fontSize: 14),
+              ),
             ),
-            const Icon(LucideIcons.chevronRight,
-                color: AppColors.textLight, size: 20),
+            const Icon(
+              LucideIcons.chevronRight,
+              color: AppColors.textLight,
+              size: 20,
+            ),
           ],
         ),
       ),

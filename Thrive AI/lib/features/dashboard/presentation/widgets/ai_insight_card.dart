@@ -16,10 +16,10 @@ class AiInsightCard extends StatelessWidget {
   final VoidCallback onView;
 
   Color get _accent => switch (insight.level) {
-        InsightLevel.calm => AppColors.success,
-        InsightLevel.watch => AppColors.warning,
-        InsightLevel.alert => AppColors.danger,
-      };
+    InsightLevel.calm => AppColors.success,
+    InsightLevel.watch => AppColors.warning,
+    InsightLevel.alert => AppColors.danger,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -38,19 +38,25 @@ class AiInsightCard extends StatelessWidget {
                   borderRadius: AppRadii.smallRadius,
                 ),
                 alignment: Alignment.center,
-                child: Text(insight.emoji, style: const TextStyle(fontSize: 22)),
+                child: Text(
+                  insight.emoji,
+                  style: const TextStyle(fontSize: 22),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('AI INSIGHT',
-                        style: AppTypography.label.copyWith(color: _accent)),
+                    Text(
+                      'AI INSIGHT',
+                      style: AppTypography.label.copyWith(color: _accent),
+                    ),
                     const SizedBox(height: 3),
-                    Text(insight.title,
-                        style:
-                            AppTypography.cardTitle.copyWith(fontSize: 14)),
+                    Text(
+                      insight.title,
+                      style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                    ),
                   ],
                 ),
               ),
@@ -67,8 +73,11 @@ class AiInsightCard extends StatelessWidget {
                 style: AppTypography.cardTitle.copyWith(color: AppColors.teal),
               ),
               const SizedBox(width: 4),
-              const Icon(LucideIcons.arrowRight,
-                  color: AppColors.teal, size: 18),
+              const Icon(
+                LucideIcons.arrowRight,
+                color: AppColors.teal,
+                size: 18,
+              ),
             ],
           ),
         ],

@@ -70,8 +70,9 @@ class _SplashScreenState extends State<SplashScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Your Mental Wellness Companion',
-                    style: AppTypography.body
-                        .copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                   const SizedBox(height: 40),
                   const SizedBox(
@@ -79,8 +80,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     height: 26,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.4,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.mint),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.mint),
                     ),
                   ),
                 ],

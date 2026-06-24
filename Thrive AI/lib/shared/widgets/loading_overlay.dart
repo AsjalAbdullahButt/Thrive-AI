@@ -35,8 +35,9 @@ class LoadingOverlay extends StatelessWidget {
                       height: 38,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(AppColors.mint),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.mint,
+                        ),
                       ),
                     ),
                     if (message != null) ...[

@@ -50,33 +50,40 @@ class _VitalDetailScreenState extends State<VitalDetailScreen> {
                       const SizedBox(width: 8),
                       Text(
                         vital.title,
-                        style:
-                            AppTypography.title.copyWith(color: AppColors.white),
+                        style: AppTypography.title.copyWith(
+                          color: AppColors.white,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 22),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        vital.valueLabel,
-                        style: AppTypography.displayScore
-                            .copyWith(color: AppColors.white),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        vital.unit,
-                        style: AppTypography.title
-                            .copyWith(color: AppColors.lavender),
-                      ),
-                      const SizedBox(width: 12),
-                      _StatusChip(
-                        label: vital.statusLabel,
-                        color: vital.status.color,
-                      ),
-                    ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          vital.valueLabel,
+                          style: AppTypography.displayScore.copyWith(
+                            color: AppColors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          vital.unit,
+                          style: AppTypography.title.copyWith(
+                            color: AppColors.lavender,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _StatusChip(
+                          label: vital.statusLabel,
+                          color: vital.status.color,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -141,8 +148,7 @@ class _VitalDetailScreenState extends State<VitalDetailScreen> {
                               unit: vital.unit,
                             ),
                             if (i < vital.recent.length - 1)
-                              const Divider(
-                                  height: 1, color: AppColors.border),
+                              const Divider(height: 1, color: AppColors.border),
                           ],
                         ],
                       ),
@@ -153,8 +159,11 @@ class _VitalDetailScreenState extends State<VitalDetailScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(LucideIcons.info,
-                              color: AppColors.tealDark, size: 20),
+                          const Icon(
+                            LucideIcons.info,
+                            color: AppColors.tealDark,
+                            size: 20,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(vital.note, style: AppTypography.body),
@@ -190,8 +199,10 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTypography.caption
-            .copyWith(color: color, fontWeight: FontWeight.w600),
+        style: AppTypography.caption.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

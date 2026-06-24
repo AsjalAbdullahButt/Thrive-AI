@@ -47,12 +47,15 @@ class ChatInputBar extends StatelessWidget {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: isListening ? 'Listening…' : 'Type a message…',
-                  hintStyle:
-                      AppTypography.body.copyWith(color: AppColors.textLight),
+                  hintStyle: AppTypography.body.copyWith(
+                    color: AppColors.textLight,
+                  ),
                   filled: true,
                   fillColor: AppColors.bodyBg,
                   contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 12),
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: AppRadii.pillRadius,
                     borderSide: BorderSide.none,
@@ -74,8 +77,11 @@ class ChatInputBar extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(LucideIcons.send,
-                      color: AppColors.white, size: 20),
+                  child: const Icon(
+                    LucideIcons.send,
+                    color: AppColors.white,
+                    size: 20,
+                  ),
                 ),
               ),
             ),

@@ -14,8 +14,9 @@ class GradientHeader extends StatelessWidget {
     super.key,
     required this.child,
     this.gradient = AppGradients.navyHeader,
-    this.borderRadius =
-        const BorderRadius.vertical(bottom: Radius.circular(28)),
+    this.borderRadius = const BorderRadius.vertical(
+      bottom: Radius.circular(28),
+    ),
     this.padding,
   });
 
@@ -54,8 +55,8 @@ class GradientHeader extends StatelessWidget {
               child: GlowBlob(color: AppColors.mint, size: 210, opacity: 0.16),
             ),
             Padding(
-              padding: padding ??
-                  EdgeInsets.fromLTRB(20, topInset + 16, 20, 24),
+              padding:
+                  padding ?? EdgeInsets.fromLTRB(20, topInset + 16, 20, 24),
               child: child,
             ),
           ],

@@ -69,8 +69,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Sign in to continue your journey',
-                    style:
-                        AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),
@@ -111,11 +112,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => Navigator.pushNamed(
-                            context, AppRoutes.forgotPassword),
+                          context,
+                          AppRoutes.forgotPassword,
+                        ),
                         child: Text(
                           'Forgot password?',
-                          style: AppTypography.bodySmall
-                              .copyWith(color: AppColors.teal),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.teal,
+                          ),
                         ),
                       ),
                     ),
@@ -127,8 +131,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Expanded(child: Divider(color: AppColors.border)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('OR CONTINUE WITH',
-                              style: AppTypography.label),
+                          child: Text(
+                            'OR CONTINUE WITH',
+                            style: AppTypography.label,
+                          ),
                         ),
                         const Expanded(child: Divider(color: AppColors.border)),
                       ],
@@ -141,8 +147,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             label: 'Google',
                             leading: Text(
                               'G',
-                              style: AppTypography.title
-                                  .copyWith(color: AppColors.teal),
+                              style: AppTypography.title.copyWith(
+                                color: AppColors.teal,
+                              ),
                             ),
                             onTap: () => _socialSignIn('Google'),
                           ),
@@ -151,8 +158,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         Expanded(
                           child: SocialButton(
                             label: 'GitHub',
-                            leading: const Icon(LucideIcons.github,
-                                size: 20, color: AppColors.navy),
+                            leading: const Icon(
+                              LucideIcons.github,
+                              size: 20,
+                              color: AppColors.navy,
+                            ),
                             onTap: () => _socialSignIn('GitHub'),
                           ),
                         ),
@@ -163,8 +173,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text("Don't have an account? ",
-                              style: AppTypography.bodySmall),
+                          Text(
+                            "Don't have an account? ",
+                            style: AppTypography.bodySmall,
+                          ),
                           GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () =>

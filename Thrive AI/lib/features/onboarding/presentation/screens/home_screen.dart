@@ -50,7 +50,9 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     'Your Mental Wellness Companion',
                     textAlign: TextAlign.center,
-                    style: AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),

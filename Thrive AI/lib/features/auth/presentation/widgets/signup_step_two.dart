@@ -62,8 +62,7 @@ class _SignupStepTwoState extends State<SignupStepTwo> {
           obscureText: _obscurePassword,
           suffix: _EyeToggle(
             obscured: _obscurePassword,
-            onTap: () =>
-                setState(() => _obscurePassword = !_obscurePassword),
+            onTap: () => setState(() => _obscurePassword = !_obscurePassword),
           ),
         ),
         const SizedBox(height: 12),

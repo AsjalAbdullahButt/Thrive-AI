@@ -26,13 +26,17 @@ class OtpInput extends StatefulWidget {
 class _OtpInputState extends State<OtpInput> {
   late final List<TextEditingController> _controllers;
   late final List<FocusNode> _nodes;
+  late final List<FocusNode> _keyNodes;
 
   @override
   void initState() {
     super.initState();
-    _controllers =
-        List.generate(widget.length, (_) => TextEditingController());
+    _controllers = List.generate(widget.length, (_) => TextEditingController());
     _nodes = List.generate(widget.length, (_) => FocusNode());
+    _keyNodes = List.generate(
+      widget.length,
+      (_) => FocusNode(skipTraversal: true),
+    );
   }
 
   @override
@@ -41,6 +45,9 @@ class _OtpInputState extends State<OtpInput> {
       c.dispose();
     }
     for (final n in _nodes) {
+      n.dispose();
+    }
+    for (final n in _keyNodes) {
       n.dispose();
     }
     super.dispose();
@@ -64,8 +71,8 @@ class _OtpInputState extends State<OtpInput> {
         event.logicalKey == LogicalKeyboardKey.backspace &&
         _controllers[index].text.isEmpty &&
         index > 0) {
-      _nodes[index - 1].requestFocus();
       _controllers[index - 1].clear();
+      _nodes[index - 1].requestFocus();
       setState(() {});
     }
   }
@@ -79,7 +86,7 @@ class _OtpInputState extends State<OtpInput> {
           child: Padding(
             padding: EdgeInsets.only(right: i < widget.length - 1 ? 8 : 0),
             child: KeyboardListener(
-              focusNode: FocusNode(skipTraversal: true),
+              focusNode: _keyNodes[i],
               onKeyEvent: (event) => _onKey(i, event),
               child: AspectRatio(
                 aspectRatio: 0.85,
@@ -92,9 +99,7 @@ class _OtpInputState extends State<OtpInput> {
                   maxLength: 1,
                   style: AppTypography.title.copyWith(fontSize: 22),
                   cursorColor: AppColors.teal,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   onChanged: (v) => _onChanged(i, v),
                   decoration: InputDecoration(
                     counterText: '',
@@ -109,8 +114,10 @@ class _OtpInputState extends State<OtpInput> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: AppRadii.smallRadius,
-                      borderSide:
-                          const BorderSide(color: AppColors.teal, width: 1.6),
+                      borderSide: const BorderSide(
+                        color: AppColors.teal,
+                        width: 1.6,
+                      ),
                     ),
                   ),
                 ),

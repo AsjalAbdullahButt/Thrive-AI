@@ -40,15 +40,18 @@ class RecommendationDetailScreen extends StatelessWidget {
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(50),
                         ),
                         child: Text(
                           rec.category.toUpperCase(),
-                          style: AppTypography.label
-                              .copyWith(color: AppColors.mint),
+                          style: AppTypography.label.copyWith(
+                            color: AppColors.mint,
+                          ),
                         ),
                       ),
                     ],
@@ -63,7 +66,9 @@ class RecommendationDetailScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     rec.subtitle,
-                    style: AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),
@@ -97,7 +102,9 @@ class RecommendationDetailScreen extends StatelessWidget {
                       label: rec.ctaLabel,
                       leadingIcon: LucideIcons.wind,
                       onPressed: () => Navigator.pushNamed(
-                          context, AppRoutes.breathingSession),
+                        context,
+                        AppRoutes.breathingSession,
+                      ),
                     ),
                     SizedBox(height: bottomInset + 24),
                   ],

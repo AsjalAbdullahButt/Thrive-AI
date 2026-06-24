@@ -7,11 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 /// The animated breathing guide. Pure render: the parent drives [scale] from an
 /// [AnimationController] and supplies the current [label].
 class BreathingCircle extends StatelessWidget {
-  const BreathingCircle({
-    super.key,
-    required this.scale,
-    required this.label,
-  });
+  const BreathingCircle({super.key, required this.scale, required this.label});
 
   final double scale;
   final String label;

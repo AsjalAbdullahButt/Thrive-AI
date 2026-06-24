@@ -165,8 +165,7 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
             child: ResponsiveContent(
               child: PrimaryButton(
                 label: _step < _lastStep ? 'Continue' : 'Create Account',
-                trailingIcon:
-                    _step < _lastStep ? LucideIcons.arrowRight : null,
+                trailingIcon: _step < _lastStep ? LucideIcons.arrowRight : null,
                 onPressed: _step < _lastStep ? _next : _createAccount,
               ),
             ),

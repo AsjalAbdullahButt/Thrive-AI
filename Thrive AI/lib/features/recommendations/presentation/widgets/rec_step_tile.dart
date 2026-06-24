@@ -27,7 +27,9 @@ class RecStepTile extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               '$index',
-              style: AppTypography.cardTitle.copyWith(color: AppColors.tealDark),
+              style: AppTypography.cardTitle.copyWith(
+                color: AppColors.tealDark,
+              ),
             ),
           ),
           const SizedBox(width: 14),

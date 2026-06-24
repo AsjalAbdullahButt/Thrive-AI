@@ -73,8 +73,9 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                     const SizedBox(height: 6),
                     Text(
                       'Sync live vitals to power your insights.',
-                      style: AppTypography.body
-                          .copyWith(color: AppColors.lavender),
+                      style: AppTypography.body.copyWith(
+                        color: AppColors.lavender,
+                      ),
                     ),
                   ],
                 ),
@@ -94,8 +95,10 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child:
-                              const Text('⌚', style: TextStyle(fontSize: 60)),
+                          child: const Text(
+                            '⌚',
+                            style: TextStyle(fontSize: 60),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 28),

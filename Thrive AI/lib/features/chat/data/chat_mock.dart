@@ -34,9 +34,7 @@ abstract final class ChatMock {
       return 'Sleep has a big impact on mood. A consistent bedtime and a '
           'wind-down routine really help. I can guide you through one.';
     }
-    if (text.contains('sad') ||
-        text.contains('low') ||
-        text.contains('down')) {
+    if (text.contains('sad') || text.contains('low') || text.contains('down')) {
       return 'Thank you for sharing that — low moods are completely valid. A '
           'few slow breaths and a short walk can help shift how you feel.';
     }

@@ -50,8 +50,9 @@ class PrimaryButton extends StatelessWidget {
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.4,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(AppColors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.white,
+                          ),
                         ),
                       )
                     : Row(
@@ -70,8 +71,11 @@ class PrimaryButton extends StatelessWidget {
                           ),
                           if (trailingIcon != null) ...[
                             const SizedBox(width: 8),
-                            Icon(trailingIcon,
-                                color: AppColors.white, size: 20),
+                            Icon(
+                              trailingIcon,
+                              color: AppColors.white,
+                              size: 20,
+                            ),
                           ],
                         ],
                       ),

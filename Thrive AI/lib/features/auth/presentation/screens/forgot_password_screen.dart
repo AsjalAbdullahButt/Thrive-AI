@@ -50,8 +50,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 6),
                   Text(
                     "Enter your email and we'll send a verification code.",
-                    style:
-                        AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),
@@ -82,8 +83,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         onTap: () => Navigator.pop(context),
                         child: Text(
                           'Back to Sign In',
-                          style: AppTypography.bodySmall
-                              .copyWith(color: AppColors.teal),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.teal,
+                          ),
                         ),
                       ),
                     ),

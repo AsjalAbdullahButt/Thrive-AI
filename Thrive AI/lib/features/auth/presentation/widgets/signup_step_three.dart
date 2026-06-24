@@ -32,8 +32,10 @@ class SignupStepThree extends StatelessWidget {
       children: [
         Text('Almost there', style: AppTypography.title),
         const SizedBox(height: 6),
-        Text('A few profile details to personalize Thrive.',
-            style: AppTypography.body),
+        Text(
+          'A few profile details to personalize Thrive.',
+          style: AppTypography.body,
+        ),
         const SizedBox(height: 24),
         AppTextField(
           controller: ageController,
@@ -77,8 +79,11 @@ class SignupStepThree extends StatelessWidget {
                   ),
                 ),
                 child: termsAccepted
-                    ? const Icon(LucideIcons.check,
-                        size: 15, color: AppColors.white)
+                    ? const Icon(
+                        LucideIcons.check,
+                        size: 15,
+                        color: AppColors.white,
+                      )
                     : null,
               ),
               const SizedBox(width: 12),

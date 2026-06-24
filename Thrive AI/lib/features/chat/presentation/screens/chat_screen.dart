@@ -164,9 +164,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Thrive Assistant',
-                              style: AppTypography.title
-                                  .copyWith(color: AppColors.white)),
+                          Text(
+                            'Thrive Assistant',
+                            style: AppTypography.title.copyWith(
+                              color: AppColors.white,
+                            ),
+                          ),
                           const SizedBox(height: 3),
                           Row(
                             children: [
@@ -179,9 +182,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text('Active now',
-                                  style: AppTypography.caption
-                                      .copyWith(color: AppColors.lavender)),
+                              Text(
+                                'Active now',
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.lavender,
+                                ),
+                              ),
                             ],
                           ),
                         ],

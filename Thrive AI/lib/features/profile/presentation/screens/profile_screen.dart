@@ -71,28 +71,36 @@ class ProfileScreen extends StatelessWidget {
                             icon: LucideIcons.user,
                             label: 'Personal Details',
                             onTap: () => Navigator.pushNamed(
-                                context, AppRoutes.personalDetails),
+                              context,
+                              AppRoutes.personalDetails,
+                            ),
                           ),
                           const Divider(height: 1, color: AppColors.border),
                           ProfileMenuItem(
                             icon: LucideIcons.fileText,
                             label: 'Medical History',
                             onTap: () => Navigator.pushNamed(
-                                context, AppRoutes.medicalHistory),
+                              context,
+                              AppRoutes.medicalHistory,
+                            ),
                           ),
                           const Divider(height: 1, color: AppColors.border),
                           ProfileMenuItem(
                             icon: LucideIcons.watch,
                             label: 'Wearable Device',
                             onTap: () => Navigator.pushNamed(
-                                context, AppRoutes.wearableDevice),
+                              context,
+                              AppRoutes.wearableDevice,
+                            ),
                           ),
                           const Divider(height: 1, color: AppColors.border),
                           ProfileMenuItem(
                             icon: LucideIcons.settings,
                             label: 'Settings',
                             onTap: () => Navigator.pushNamed(
-                                context, AppRoutes.settings),
+                              context,
+                              AppRoutes.settings,
+                            ),
                           ),
                         ],
                       ),

@@ -86,7 +86,10 @@ class _OptionRow extends StatelessWidget {
             const SizedBox(width: 16),
             Text(
               label,
-              style: AppTypography.cardTitle.copyWith(color: color, fontSize: 14),
+              style: AppTypography.cardTitle.copyWith(
+                color: color,
+                fontSize: 14,
+              ),
             ),
           ],
         ),

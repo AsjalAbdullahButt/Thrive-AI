@@ -47,39 +47,46 @@ class PersonalDetailsScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           InfoRow(
-                              label: 'Email',
-                              value: user.email,
-                              icon: LucideIcons.mail),
+                            label: 'Email',
+                            value: user.email,
+                            icon: LucideIcons.mail,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Phone',
-                              value: user.phone,
-                              icon: LucideIcons.phone),
+                            label: 'Phone',
+                            value: user.phone,
+                            icon: LucideIcons.phone,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Age',
-                              value: '${user.age}',
-                              icon: LucideIcons.calendar),
+                            label: 'Age',
+                            value: '${user.age}',
+                            icon: LucideIcons.calendar,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Gender',
-                              value: user.gender,
-                              icon: LucideIcons.user),
+                            label: 'Gender',
+                            value: user.gender,
+                            icon: LucideIcons.user,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Blood Type',
-                              value: user.bloodType,
-                              icon: LucideIcons.droplet),
+                            label: 'Blood Type',
+                            value: user.bloodType,
+                            icon: LucideIcons.droplet,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Height',
-                              value: user.height,
-                              icon: LucideIcons.ruler),
+                            label: 'Height',
+                            value: user.height,
+                            icon: LucideIcons.ruler,
+                          ),
                           const Divider(height: 1, color: AppColors.border),
                           InfoRow(
-                              label: 'Weight',
-                              value: user.weight,
-                              icon: LucideIcons.scale),
+                            label: 'Weight',
+                            value: user.weight,
+                            icon: LucideIcons.scale,
+                          ),
                         ],
                       ),
                     ),
@@ -104,7 +111,9 @@ class PersonalDetailsScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     AppCard(
                       onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.wearableDevice),
+                        context,
+                        AppRoutes.wearableDevice,
+                      ),
                       child: Row(
                         children: [
                           Container(
@@ -115,17 +124,22 @@ class PersonalDetailsScreen extends StatelessWidget {
                               borderRadius: AppRadii.smallRadius,
                             ),
                             alignment: Alignment.center,
-                            child: Text(device.emoji,
-                                style: const TextStyle(fontSize: 24)),
+                            child: Text(
+                              device.emoji,
+                              style: const TextStyle(fontSize: 24),
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('${device.name} · ${device.model}',
-                                    style: AppTypography.cardTitle
-                                        .copyWith(fontSize: 14)),
+                                Text(
+                                  '${device.name} · ${device.model}',
+                                  style: AppTypography.cardTitle.copyWith(
+                                    fontSize: 14,
+                                  ),
+                                ),
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
@@ -151,8 +165,11 @@ class PersonalDetailsScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const Icon(LucideIcons.chevronRight,
-                              color: AppColors.textLight, size: 20),
+                          const Icon(
+                            LucideIcons.chevronRight,
+                            color: AppColors.textLight,
+                            size: 20,
+                          ),
                         ],
                       ),
                     ),

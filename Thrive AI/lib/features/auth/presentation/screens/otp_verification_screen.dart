@@ -52,8 +52,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Enter the 6-digit code we sent to your email.',
-                    style:
-                        AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),
@@ -64,15 +65,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OtpInput(
-                      onChanged: (code) => setState(() => _code = code),
-                    ),
+                    OtpInput(onChanged: (code) => setState(() => _code = code)),
                     const SizedBox(height: 28),
                     PrimaryButton(
                       label: 'Verify',
                       onPressed: _complete
                           ? () => Navigator.pushNamed(
-                              context, AppRoutes.resetPassword)
+                              context,
+                              AppRoutes.resetPassword,
+                            )
                           : null,
                     ),
                     const SizedBox(height: 22),
@@ -80,8 +81,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text("Didn't receive it? ",
-                              style: AppTypography.bodySmall),
+                          Text(
+                            "Didn't receive it? ",
+                            style: AppTypography.bodySmall,
+                          ),
                           GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: _resend,

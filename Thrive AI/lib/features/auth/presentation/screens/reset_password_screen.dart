@@ -49,7 +49,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-          const SnackBar(content: Text('Password reset successfully')));
+        const SnackBar(content: Text('Password reset successfully')),
+      );
   }
 
   @override
@@ -80,8 +81,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Create a new password for your account.',
-                    style:
-                        AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),
@@ -100,7 +102,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       obscureText: _obscurePassword,
                       suffix: IconButton(
                         onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword),
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                         icon: Icon(
                           _obscurePassword
                               ? LucideIcons.eyeOff
@@ -135,8 +138,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       const SizedBox(height: 8),
                       Text(
                         'Passwords do not match',
-                        style: AppTypography.caption
-                            .copyWith(color: AppColors.danger),
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.danger,
+                        ),
                       ),
                     ],
                     const SizedBox(height: 24),

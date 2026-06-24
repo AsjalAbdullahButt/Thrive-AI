@@ -37,14 +37,14 @@ class WellnessScoreHeader extends StatelessWidget {
                   children: [
                     Text(
                       'Good morning,',
-                      style: AppTypography.body
-                          .copyWith(color: AppColors.lavender),
+                      style: AppTypography.body.copyWith(
+                        color: AppColors.lavender,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       name,
-                      style:
-                          AppTypography.h2.copyWith(color: AppColors.white),
+                      style: AppTypography.h2.copyWith(color: AppColors.white),
                     ),
                   ],
                 ),
@@ -71,9 +71,12 @@ class WellnessScoreHeader extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: score / 100,
                         strokeWidth: 7,
-                        backgroundColor: AppColors.white.withValues(alpha: 0.18),
-                        valueColor:
-                            const AlwaysStoppedAnimation<Color>(AppColors.mint),
+                        backgroundColor: AppColors.white.withValues(
+                          alpha: 0.18,
+                        ),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.mint,
+                        ),
                       ),
                     ),
                     Text(
@@ -91,19 +94,25 @@ class WellnessScoreHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('WELLNESS SCORE',
-                        style: AppTypography.label
-                            .copyWith(color: AppColors.mint)),
+                    Text(
+                      'WELLNESS SCORE',
+                      style: AppTypography.label.copyWith(
+                        color: AppColors.mint,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       "You're doing great today",
-                      style: AppTypography.body
-                          .copyWith(color: AppColors.white),
+                      style: AppTypography.body.copyWith(
+                        color: AppColors.white,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.white.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(50),
@@ -111,13 +120,13 @@ class WellnessScoreHeader extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(moodEmoji,
-                              style: const TextStyle(fontSize: 15)),
+                          Text(moodEmoji, style: const TextStyle(fontSize: 15)),
                           const SizedBox(width: 6),
                           Text(
                             moodLabel,
-                            style: AppTypography.cardTitle
-                                .copyWith(color: AppColors.white),
+                            style: AppTypography.cardTitle.copyWith(
+                              color: AppColors.white,
+                            ),
                           ),
                         ],
                       ),

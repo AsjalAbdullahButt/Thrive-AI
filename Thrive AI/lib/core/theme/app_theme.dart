@@ -17,10 +17,9 @@ abstract final class AppTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.bodyBg,
-      textTheme: GoogleFonts.dmSansTextTheme(base.textTheme).apply(
-        bodyColor: AppColors.textMain,
-        displayColor: AppColors.textMain,
-      ),
+      textTheme: GoogleFonts.dmSansTextTheme(
+        base.textTheme,
+      ).apply(bodyColor: AppColors.textMain, displayColor: AppColors.textMain),
       splashColor: AppColors.tealLight.withValues(alpha: 0.4),
       highlightColor: Colors.transparent,
       bottomSheetTheme: const BottomSheetThemeData(
@@ -35,9 +34,7 @@ abstract final class AppTheme {
           fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

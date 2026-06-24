@@ -31,7 +31,9 @@ class VitalsScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Live from your Apple Watch',
-                    style: AppTypography.body.copyWith(color: AppColors.lavender),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.lavender,
+                    ),
                   ),
                 ],
               ),

@@ -60,18 +60,18 @@ class VitalSign {
       : value.toStringAsFixed(1);
 
   List<double> seriesFor(ChartPeriod period) => switch (period) {
-        ChartPeriod.week => series7d,
-        ChartPeriod.month => series1m,
-        ChartPeriod.quarter => series3m,
-      };
+    ChartPeriod.week => series7d,
+    ChartPeriod.month => series1m,
+    ChartPeriod.quarter => series3m,
+  };
 }
 
 /// Maps a [VitalStatus] to its semantic color from the design tokens.
 extension VitalStatusColor on VitalStatus {
   Color get color => switch (this) {
-        VitalStatus.optimal => AppColors.success,
-        VitalStatus.normal => AppColors.teal,
-        VitalStatus.watch => AppColors.warning,
-        VitalStatus.alert => AppColors.danger,
-      };
+    VitalStatus.optimal => AppColors.success,
+    VitalStatus.normal => AppColors.teal,
+    VitalStatus.watch => AppColors.warning,
+    VitalStatus.alert => AppColors.danger,
+  };
 }

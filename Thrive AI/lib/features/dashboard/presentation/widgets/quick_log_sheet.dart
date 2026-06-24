@@ -84,8 +84,10 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                 const SizedBox(height: 20),
                 Text('How are you feeling?', style: AppTypography.title),
                 const SizedBox(height: 4),
-                Text('Log your mood to track your wellness.',
-                    style: AppTypography.body),
+                Text(
+                  'Log your mood to track your wellness.',
+                  style: AppTypography.body,
+                ),
                 const SizedBox(height: 20),
                 Wrap(
                   spacing: 12,

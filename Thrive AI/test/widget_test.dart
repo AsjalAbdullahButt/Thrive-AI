@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/shared/widgets/primary_button.dart';
 
 void main() {
-  testWidgets('PrimaryButton renders its label and is tappable',
-      (tester) async {
+  testWidgets('PrimaryButton renders its label and is tappable', (
+    tester,
+  ) async {
     var tapped = false;
     await tester.pumpWidget(
       MaterialApp(

@@ -85,9 +85,10 @@ class _BreathingSessionScreenState extends State<BreathingSessionScreen>
                   style: AppTypography.title.copyWith(color: AppColors.mint),
                 ),
                 const SizedBox(height: 8),
-                Text(_timeLabel,
-                    style:
-                        AppTypography.body.copyWith(color: AppColors.lavender)),
+                Text(
+                  _timeLabel,
+                  style: AppTypography.body.copyWith(color: AppColors.lavender),
+                ),
                 const SizedBox(height: 24),
                 AnimatedBuilder(
                   animation: _controller,

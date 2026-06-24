@@ -21,19 +21,19 @@ class PasswordStrengthBar extends StatelessWidget {
   }
 
   Color get _color => switch (_score) {
-        <= 1 => AppColors.danger,
-        2 => AppColors.warning,
-        3 => AppColors.teal,
-        _ => AppColors.success,
-      };
+    <= 1 => AppColors.danger,
+    2 => AppColors.warning,
+    3 => AppColors.teal,
+    _ => AppColors.success,
+  };
 
   String get _label => switch (_score) {
-        0 => '',
-        1 => 'Weak',
-        2 => 'Fair',
-        3 => 'Good',
-        _ => 'Strong',
-      };
+    0 => '',
+    1 => 'Weak',
+    2 => 'Fair',
+    3 => 'Good',
+    _ => 'Strong',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -60,10 +60,7 @@ class PasswordStrengthBar extends StatelessWidget {
         ),
         if (_label.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(
-            _label,
-            style: AppTypography.caption.copyWith(color: _color),
-          ),
+          Text(_label, style: AppTypography.caption.copyWith(color: _color)),
         ],
       ],
     );

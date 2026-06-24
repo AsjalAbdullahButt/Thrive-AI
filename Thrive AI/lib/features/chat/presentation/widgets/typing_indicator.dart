@@ -78,8 +78,9 @@ class _TypingIndicatorState extends State<TypingIndicator>
                           width: 7,
                           height: 7,
                           decoration: BoxDecoration(
-                            color: AppColors.textLight
-                                .withValues(alpha: 0.4 + 0.6 * t),
+                            color: AppColors.textLight.withValues(
+                              alpha: 0.4 + 0.6 * t,
+                            ),
                             shape: BoxShape.circle,
                           ),
                         ),
