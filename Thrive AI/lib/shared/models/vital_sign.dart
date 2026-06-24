@@ -1,0 +1,63 @@
+/// The kinds of vital signs the app tracks. Used to parameterize the shared
+/// vital detail screen so a single screen renders heart rate, sleep or HRV.
+enum VitalType { heartRate, sleep, hrv }
+
+/// Health status of a vital reading, mapped to a color in the UI layer.
+enum VitalStatus { optimal, normal, watch, alert }
+
+/// A time period used by trend charts across the app.
+enum ChartPeriod { week, month, quarter }
+
+/// A single historical reading shown in "recent readings" lists.
+class VitalReading {
+  const VitalReading({required this.label, required this.value});
+
+  final String label;
+  final double value;
+}
+
+/// A vital sign with its current value, healthy range and trend history.
+class VitalSign {
+  const VitalSign({
+    required this.type,
+    required this.emoji,
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.status,
+    required this.statusLabel,
+    required this.normalLow,
+    required this.normalHigh,
+    required this.note,
+    required this.recent,
+    required this.series7d,
+    required this.series1m,
+    required this.series3m,
+  });
+
+  final VitalType type;
+  final String emoji;
+  final String title;
+  final double value;
+  final String unit;
+  final VitalStatus status;
+  final String statusLabel;
+  final double normalLow;
+  final double normalHigh;
+  final String note;
+  final List<VitalReading> recent;
+  final List<double> series7d;
+  final List<double> series1m;
+  final List<double> series3m;
+
+  /// Formatted value without trailing zeros (72 -> "72", 7.2 -> "7.2").
+  String get valueLabel => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
+
+  List<double> seriesFor(ChartPeriod period) => switch (period) {
+        ChartPeriod.week => series7d,
+        ChartPeriod.month => series1m,
+        ChartPeriod.quarter => series3m,
+      };
+}
