@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/models/vital_sign.dart';
+import '../../../../shared/widgets/app_card.dart';
+
+/// A tappable row summarizing a vital sign in the vitals tab.
+class VitalListTile extends StatelessWidget {
+  const VitalListTile({super.key, required this.vital, required this.onTap});
+
+  final VitalSign vital;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.tealLight,
+              borderRadius: AppRadii.smallRadius,
+            ),
+            alignment: Alignment.center,
+            child: Text(vital.emoji, style: const TextStyle(fontSize: 24)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(vital.title,
+                    style: AppTypography.cardTitle.copyWith(fontSize: 14)),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: vital.status.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(vital.statusLabel,
+                        style: AppTypography.caption
+                            .copyWith(color: vital.status.color)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(vital.valueLabel, style: AppTypography.title),
+              const SizedBox(width: 3),
+              Text(vital.unit, style: AppTypography.caption),
+            ],
+          ),
+          const SizedBox(width: 8),
+          const Icon(LucideIcons.chevronRight,
+              color: AppColors.textLight, size: 20),
+        ],
+      ),
+    );
+  }
+}

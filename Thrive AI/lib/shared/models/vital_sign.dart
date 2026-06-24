@@ -1,3 +1,7 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+
 /// The kinds of vital signs the app tracks. Used to parameterize the shared
 /// vital detail screen so a single screen renders heart rate, sleep or HRV.
 enum VitalType { heartRate, sleep, hrv }
@@ -59,5 +63,15 @@ class VitalSign {
         ChartPeriod.week => series7d,
         ChartPeriod.month => series1m,
         ChartPeriod.quarter => series3m,
+      };
+}
+
+/// Maps a [VitalStatus] to its semantic color from the design tokens.
+extension VitalStatusColor on VitalStatus {
+  Color get color => switch (this) {
+        VitalStatus.optimal => AppColors.success,
+        VitalStatus.normal => AppColors.teal,
+        VitalStatus.watch => AppColors.warning,
+        VitalStatus.alert => AppColors.danger,
       };
 }

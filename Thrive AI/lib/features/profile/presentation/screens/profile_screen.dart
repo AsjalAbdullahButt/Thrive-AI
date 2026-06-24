@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+
+import '../../../../core/responsive/responsive.dart';
+import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/outline_button.dart';
+import '../../../../shared/widgets/section_title.dart';
+import '../../data/profile_mock.dart';
+import '../widgets/profile_header.dart';
+import '../widgets/profile_menu_item.dart';
+import '../widgets/wellness_ring.dart';
+
+/// Profile tab root / hub.
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  void _logout(BuildContext context) {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.home,
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ProfileMock.user;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return Scaffold(
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            ProfileHeader(
+              emoji: user.emoji,
+              name: user.name,
+              subtitle: user.patientId,
+              onEdit: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 22, 20, bottomInset + 24),
+              child: ResponsiveContent(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionTitle(title: 'Wellness Overview'),
+                    const SizedBox(height: 12),
+                    AppCard(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          for (final ring in ProfileMock.rings)
+                            WellnessRing(
+                              label: ring.label,
+                              value: ring.value,
+                              color: ring.color,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const SectionTitle(title: 'Account'),
+                    const SizedBox(height: 12),
+                    AppCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          ProfileMenuItem(
+                            icon: LucideIcons.user,
+                            label: 'Personal Details',
+                            onTap: () => Navigator.pushNamed(
+                                context, AppRoutes.personalDetails),
+                          ),
+                          const Divider(height: 1, color: AppColors.border),
+                          ProfileMenuItem(
+                            icon: LucideIcons.fileText,
+                            label: 'Medical History',
+                            onTap: () => Navigator.pushNamed(
+                                context, AppRoutes.medicalHistory),
+                          ),
+                          const Divider(height: 1, color: AppColors.border),
+                          ProfileMenuItem(
+                            icon: LucideIcons.watch,
+                            label: 'Wearable Device',
+                            onTap: () => Navigator.pushNamed(
+                                context, AppRoutes.wearableDevice),
+                          ),
+                          const Divider(height: 1, color: AppColors.border),
+                          ProfileMenuItem(
+                            icon: LucideIcons.settings,
+                            label: 'Settings',
+                            onTap: () => Navigator.pushNamed(
+                                context, AppRoutes.settings),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlineButton(
+                      label: 'Log Out',
+                      color: AppColors.danger,
+                      leadingIcon: LucideIcons.logOut,
+                      onPressed: () => _logout(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
