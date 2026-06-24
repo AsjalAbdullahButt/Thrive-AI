@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -129,10 +129,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  'View detailed analytics',
-                                  style: AppTypography.cardTitle.copyWith(
-                                    color: AppColors.teal,
+                                Flexible(
+                                  child: Text(
+                                    'View detailed analytics',
+                                    style: AppTypography.cardTitle.copyWith(
+                                      color: AppColors.teal,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 const SizedBox(width: 4),

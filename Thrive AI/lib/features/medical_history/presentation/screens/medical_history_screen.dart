@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -62,11 +62,16 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 14),
-                  Text(
-                    'Medical History',
-                    style: AppTypography.title.copyWith(color: AppColors.white),
+                  Expanded(
+                    child: Text(
+                      'Medical History',
+                      style: AppTypography.title.copyWith(
+                        color: AppColors.white,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   GradientHeader.iconButton(
                     icon: LucideIcons.filter,
                     onTap: _openFilter,

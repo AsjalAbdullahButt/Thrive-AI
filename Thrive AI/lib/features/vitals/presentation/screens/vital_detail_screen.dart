@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -48,10 +48,13 @@ class _VitalDetailScreenState extends State<VitalDetailScreen> {
                       const SizedBox(width: 14),
                       Text(vital.emoji, style: const TextStyle(fontSize: 22)),
                       const SizedBox(width: 8),
-                      Text(
-                        vital.title,
-                        style: AppTypography.title.copyWith(
-                          color: AppColors.white,
+                      Flexible(
+                        child: Text(
+                          vital.title,
+                          style: AppTypography.title.copyWith(
+                            color: AppColors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

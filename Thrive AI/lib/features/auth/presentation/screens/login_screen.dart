@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -159,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: SocialButton(
                             label: 'GitHub',
                             leading: const Icon(
-                              LucideIcons.github,
+                              LucideIcons.gitBranch,
                               size: 20,
                               color: AppColors.navy,
                             ),
@@ -170,8 +170,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 26),
                     Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             "Don't have an account? ",

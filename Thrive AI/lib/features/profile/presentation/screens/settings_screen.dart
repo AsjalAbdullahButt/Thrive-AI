@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -54,9 +54,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 14),
-                  Text(
-                    'Settings',
-                    style: AppTypography.title.copyWith(color: AppColors.white),
+                  Expanded(
+                    child: Text(
+                      'Settings',
+                      style: AppTypography.title.copyWith(
+                        color: AppColors.white,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
