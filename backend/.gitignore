@@ -1,0 +1,13 @@
+# Local environment / secrets
+.env
+.env.local
+
+# Virtual environment
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/

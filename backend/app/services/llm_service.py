@@ -1,0 +1,134 @@
+"""LLM chat service with a local CBT fallback.
+
+`generate_reply` calls the configured LLM provider (Anthropic). If no API key is
+configured, or the call errors, it falls back to the local CBT wellness-script
+library and STILL returns a valid response with `technique_delivered` set — the
+chat endpoint never breaks (Policy 4). The provider sits behind a tiny interface
+so it can be swapped.
+
+Guardrails baked into the system prompt: non-clinical wellness companion, never
+diagnoses, never recommends medication.
+"""
+from __future__ import annotations
+
+import logging
+
+from ..config import get_settings
+
+logger = logging.getLogger("thrive-ai.llm")
+
+NON_CLINICAL_DISCLAIMER = (
+    "You are Thrive, a supportive, non-clinical mental-wellness companion. You "
+    "use CBT-inspired, evidence-based self-help techniques (reframing, grounding, "
+    "paced breathing, progressive muscle relaxation). You are NOT a doctor or "
+    "therapist: you never diagnose conditions, never recommend or discuss "
+    "medication, and you gently encourage professional help for anything "
+    "clinical. Keep replies warm, concise (2-5 sentences), and practical."
+)
+
+# Local CBT wellness-script library — used as the fallback and as the source of
+# `technique_delivered`. These are real, standard self-help techniques.
+CBT_SCRIPTS: dict[str, str] = {
+    "Box Breathing": (
+        "Let's try box breathing together to settle your nervous system. Breathe "
+        "in through your nose for 4 counts, hold for 4, exhale slowly for 4, and "
+        "hold again for 4. Repeat that cycle four times, letting your shoulders "
+        "drop on each exhale. Notice how your body feels a little steadier after."
+    ),
+    "Progressive Muscle Relaxation": (
+        "Progressive muscle relaxation can help release the tension you're "
+        "carrying. Starting at your feet, tense the muscles tightly for 5 seconds, "
+        "then let go completely and notice the wave of release. Move slowly upward "
+        "— calves, thighs, hands, shoulders, jaw — one group at a time."
+    ),
+    "Body Scan": (
+        "A short body scan can help you reconnect with the present. Close your "
+        "eyes and bring gentle attention from the top of your head down to your "
+        "toes, simply noticing any sensations without judging them. Wherever you "
+        "find tightness, breathe into it and let it soften."
+    ),
+    "5-4-3-2-1 Grounding": (
+        "When thoughts feel overwhelming, grounding can bring you back. Name 5 "
+        "things you can see, 4 you can feel, 3 you can hear, 2 you can smell, and "
+        "1 you can taste. Take it slowly — this anchors you in the here and now."
+    ),
+    "Supportive Reflection": (
+        "Thank you for sharing that with me. It makes sense to feel this way given "
+        "what you're navigating. What's one small, kind thing you could do for "
+        "yourself in the next hour? I'm here to think it through with you."
+    ),
+}
+
+
+def _fallback(stress_context: dict | None) -> tuple[str, str]:
+    """Choose a CBT technique based on current stress level."""
+    estimated = 0.0
+    if stress_context:
+        estimated = float(stress_context.get("estimated_stress") or 0.0)
+    if estimated >= 0.66:
+        technique = "Box Breathing"
+    elif estimated >= 0.34:
+        technique = "Progressive Muscle Relaxation"
+    elif estimated > 0.0:
+        technique = "5-4-3-2-1 Grounding"
+    else:
+        technique = "Supportive Reflection"
+    return CBT_SCRIPTS[technique], technique
+
+
+def _build_system_prompt(stress_context: dict | None) -> str:
+    ctx = ""
+    if stress_context:
+        cat = stress_context.get("stress_category")
+        est = stress_context.get("estimated_stress")
+        if cat is not None and est is not None:
+            ctx = (
+                f"\n\nThe user's most recent measured stress level is {cat} "
+                f"(estimated {float(est):.2f} on a 0-1 scale). Tailor your tone and "
+                f"technique to this."
+            )
+    return NON_CLINICAL_DISCLAIMER + ctx
+
+
+async def generate_reply(
+    message: str, stress_context: dict | None = None
+) -> tuple[str, str | None]:
+    """Return (assistant_text, technique_delivered).
+
+    technique_delivered is a CBT technique name when one was offered (always set
+    on the fallback path; None when a free-form LLM reply was returned).
+    """
+    settings = get_settings()
+    api_key = (settings.ANTHROPIC_API_KEY or "").strip()
+
+    if not api_key:
+        logger.info("No ANTHROPIC_API_KEY set — using local CBT fallback.")
+        return _fallback(stress_context)
+
+    try:
+        from anthropic import AsyncAnthropic
+
+        client = AsyncAnthropic(api_key=api_key)
+        resp = await client.messages.create(
+            model=settings.LLM_MODEL,
+            max_tokens=400,
+            system=_build_system_prompt(stress_context),
+            messages=[{"role": "user", "content": message}],
+        )
+        text = "".join(
+            block.text for block in resp.content if getattr(block, "type", "") == "text"
+        ).strip()
+        if not text:
+            raise ValueError("Empty completion from provider")
+        # Detect whether the model offered a known technique (best-effort).
+        technique = next(
+            (name for name in CBT_SCRIPTS if name.lower() in text.lower()), None
+        )
+        return text, technique
+    except Exception as e:  # noqa: BLE001 — any provider error → safe fallback
+        logger.warning(
+            "LLM call failed (%s: %s) — falling back to CBT library.",
+            type(e).__name__,
+            str(e)[:120],
+        )
+        return _fallback(stress_context)

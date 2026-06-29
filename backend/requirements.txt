@@ -1,0 +1,43 @@
+# ── Web framework ──────────────────────────────────────────────────────────
+fastapi>=0.115,<1.0
+# Pin starlette below 0.48: fastapi only requires `starlette>=0.46.0` (no upper
+# bound), so a too-new global starlette (e.g. 1.x) can satisfy the spec yet
+# silently break include_router. The upper bound forces a compatible venv-local
+# install even under a --system-site-packages venv.
+starlette>=0.46,<0.48
+uvicorn[standard]>=0.30,<1.0
+python-multipart>=0.0.9
+
+# ── Data / ORM ─────────────────────────────────────────────────────────────
+SQLAlchemy>=2.0.30,<2.1
+aiomysql>=0.2.0
+PyMySQL>=1.1.1
+
+# ── Settings / validation (Pydantic v2) ────────────────────────────────────
+pydantic[email]>=2.7,<3.0
+pydantic-settings>=2.3,<3.0
+email-validator>=2.1
+
+# ── Auth / security ────────────────────────────────────────────────────────
+# NOTE: passlib 1.7.4 is unmaintained and broken against bcrypt 5.x / Python
+# 3.14 (the `__about__` version probe + 72-byte handling fail), so we hash with
+# the `bcrypt` library directly instead of passlib's CryptContext.
+python-jose[cryptography]>=3.3.0
+bcrypt>=4.1.0
+
+# ── Cache (optional at runtime; app degrades to in-process cache) ───────────
+redis>=5.0.0
+
+# ── ML (model loading only — model is read-only; never retrained) ───────────
+joblib>=1.3
+scikit-learn>=1.8,<1.10
+numpy>=1.26
+pandas>=2.2
+
+# ── LLM provider (optional; chat falls back to local CBT library if absent) ─
+anthropic>=0.40
+
+# ── Tests ──────────────────────────────────────────────────────────────────
+pytest>=8.2
+pytest-asyncio>=0.23
+httpx>=0.27
