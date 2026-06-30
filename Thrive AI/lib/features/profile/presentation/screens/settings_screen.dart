@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
+import '../../../auth/data/auth_service.dart';
 import '../widgets/settings_tile.dart';
 
 /// App settings with stateful switches and account actions.
@@ -30,7 +31,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _logout() {
+  Future<void> _logout() async {
+    await GoogleAuthService.instance.signOut();
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.home,

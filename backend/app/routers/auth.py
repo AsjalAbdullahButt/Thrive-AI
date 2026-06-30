@@ -1,13 +1,25 @@
-"""Authentication: register, login (JWT), and current-user."""
+"""Authentication: register, login (JWT), Google Sign-In, and current-user."""
 from __future__ import annotations
+
+import logging
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..config import get_settings
 from ..database import get_db
 from ..models import User
-from ..schemas.auth import Token, UserCreate, UserLogin, UserOut
+from ..schemas.auth import (
+    GoogleAuthRequest,
+    GoogleAuthResponse,
+    GoogleUser,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserOut,
+)
 from ..security import (
     create_access_token,
     get_current_user,
@@ -16,7 +28,12 @@ from ..security import (
 )
 from ..utils import utcnow
 
+logger = logging.getLogger("thrive-ai.auth")
+
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Valid `iss` claims for a Google-issued ID token.
+_GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -57,6 +74,89 @@ async def login(body: UserLogin, db: AsyncSession = Depends(get_db)) -> Token:
     return Token(
         access_token=create_access_token(user.user_id),
         user=UserOut.model_validate(user),
+    )
+
+
+@router.post("/google", response_model=GoogleAuthResponse)
+async def google_auth(
+    body: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
+) -> GoogleAuthResponse:
+    """Verify a Google ID token, upsert the user, and issue the app JWT.
+
+    No Firebase: the token is verified directly with Google's public keys via
+    the `google-auth` library, checking signature, expiry, audience (our Web
+    client id) and issuer. We then reuse the project's own JWT (do not invent a
+    parallel auth system).
+    """
+    settings = get_settings()
+    client_id = (settings.GOOGLE_WEB_CLIENT_ID or "").strip()
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured on the server.",
+        )
+
+    # Import here so the dependency is only required when the route is used.
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token as google_id_token
+
+    try:
+        claims = google_id_token.verify_oauth2_token(
+            body.id_token,
+            google_requests.Request(),
+            client_id,
+            clock_skew_in_seconds=10,
+        )
+    except ValueError as e:  # bad signature / wrong audience / expired
+        logger.warning("Google token verification failed: %s", str(e)[:160])
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not verify your Google sign-in. Please try again.",
+        )
+    except Exception as e:  # noqa: BLE001 — cert fetch / transport failure
+        logger.warning("Google verification transport error: %s", str(e)[:160])
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Couldn’t reach Google to verify sign-in. Please try again.",
+        )
+
+    if claims.get("iss") not in _GOOGLE_ISSUERS:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token issuer."
+        )
+    email = (claims.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="That Google account has no email address.",
+        )
+
+    name = (claims.get("name") or email.split("@")[0]).strip()
+    picture = claims.get("picture")
+
+    # Upsert by verified email (the Google `sub` is also stable; email is what
+    # the rest of the app keys on).
+    user = (
+        await db.execute(select(User).where(User.email == email))
+    ).scalar_one_or_none()
+    if user is None:
+        # Google accounts have no local password; store an unusable random hash
+        # so password login can never succeed for them.
+        user = User(
+            name=name,
+            email=email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+        )
+        db.add(user)
+    user.last_login = utcnow()
+    await db.commit()
+    await db.refresh(user)
+
+    return GoogleAuthResponse(
+        access_token=create_access_token(user.user_id),
+        user=GoogleUser(
+            id=user.user_id, email=user.email, name=user.name, picture=picture
+        ),
     )
 
 

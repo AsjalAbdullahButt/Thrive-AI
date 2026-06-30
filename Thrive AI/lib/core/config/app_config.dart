@@ -12,4 +12,14 @@ abstract final class AppConfig {
   /// Network timeouts (seconds). Chat/LLM calls can be slow, so keep generous.
   static const int connectTimeoutSeconds = 15;
   static const int receiveTimeoutSeconds = 45;
+
+  /// Google **Web** OAuth client ID (see GOOGLE_OAUTH_SETUP.md). Passed to
+  /// google_sign_in as `serverClientId` so the returned ID token's audience is
+  /// this id — which the backend verifies against. Empty => Google sign-in is
+  /// treated as not configured (a clean, themed error, never a crash).
+  /// Provide via: --dart-define=GOOGLE_WEB_CLIENT_ID=xxxxx.apps.googleusercontent.com
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
+  );
 }

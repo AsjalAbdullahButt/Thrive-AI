@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
+import '../../../auth/data/auth_service.dart';
 import '../../data/profile_mock.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_menu_item.dart';
@@ -16,12 +17,10 @@ import '../widgets/wellness_ring.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  void _logout(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AppRoutes.home,
-      (route) => false,
-    );
+  Future<void> _logout(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    await GoogleAuthService.instance.signOut();
+    navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }
 
   @override

@@ -6,14 +6,60 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../../auth/data/auth_service.dart';
 import '../widgets/feature_card.dart';
 
 /// Landing / marketing screen — the entry point after splash.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _loading = false;
+
+  /// "Get Started Free" -> Google sign-in -> app JWT -> app shell.
+  Future<void> _onGetStarted() async {
+    setState(() => _loading = true);
+    try {
+      await GoogleAuthService.instance.signInWithGoogle();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.mainShell,
+        (route) => false,
+      );
+    } on GoogleSignInCanceled {
+      // User dismissed the sheet — not an error, stay on the landing screen.
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Something went wrong with sign-in. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.navy,
+          content: Text(
+            message,
+            style: AppTypography.bodySmall.copyWith(color: AppColors.white),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +130,8 @@ class HomeScreen extends StatelessWidget {
                     PrimaryButton(
                       label: 'Get Started Free',
                       trailingIcon: LucideIcons.arrowRight,
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.signup),
+                      loading: _loading,
+                      onPressed: _loading ? null : _onGetStarted,
                     ),
                     const SizedBox(height: 12),
                     OutlineButton(

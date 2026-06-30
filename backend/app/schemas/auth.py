@@ -34,3 +34,24 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class GoogleAuthRequest(BaseModel):
+    """Google Sign-In: the ID token obtained on the device."""
+
+    id_token: str = Field(min_length=10)
+
+
+class GoogleUser(BaseModel):
+    """The user shape returned by /auth/google (id/email/name/picture)."""
+
+    id: str
+    email: EmailStr
+    name: str
+    picture: str | None = None
+
+
+class GoogleAuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: GoogleUser

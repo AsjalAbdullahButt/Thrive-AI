@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     JWT_ALG: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # Google Sign-In (no Firebase). This is the **Web** OAuth client ID; the
+    # Flutter app requests an ID token whose audience is this id, and we verify
+    # the token against it server-side. Empty => /auth/google returns 503.
+    GOOGLE_WEB_CLIENT_ID: str = ""
+
     # LLM provider (optional — chat falls back to local CBT scripts)
     LLM_PROVIDER: str = "anthropic"
     ANTHROPIC_API_KEY: str = ""
