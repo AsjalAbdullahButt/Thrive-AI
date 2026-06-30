@@ -11,10 +11,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
 
 from .config import get_settings
 from .database import engine
+from .rate_limit import limiter, rate_limit_exceeded_handler
 from .redis_client import CacheClient
 from .routers import auth, chat, dashboard, physiological, sessions
 from .services.ml_service import MLService
@@ -54,6 +57,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Thrive-AI API", version="1.0.0", lifespan=lifespan)
+
+# Rate limiting (Phase 1). The exception handler returns HTTP 429 with the exact
+# message the Flutter ApiClient renders; SlowAPIMiddleware injects rate-limit
+# headers. CORS is added last so it stays outermost and decorates 429s too.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

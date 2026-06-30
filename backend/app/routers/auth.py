@@ -4,13 +4,14 @@ from __future__ import annotations
 import logging
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..database import get_db
 from ..models import User
+from ..rate_limit import GOOGLE_LIMIT, LOGIN_LIMIT, REGISTER_LIMIT, limiter
 from ..schemas.auth import (
     GoogleAuthRequest,
     GoogleAuthResponse,
@@ -37,7 +38,10 @@ _GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(body: UserCreate, db: AsyncSession = Depends(get_db)) -> User:
+@limiter.limit(REGISTER_LIMIT)
+async def register(
+    request: Request, body: UserCreate, db: AsyncSession = Depends(get_db)
+) -> User:
     existing = (
         await db.execute(select(User).where(User.email == body.email))
     ).scalar_one_or_none()
@@ -59,7 +63,12 @@ async def register(body: UserCreate, db: AsyncSession = Depends(get_db)) -> User
 
 
 @router.post("/login", response_model=Token)
-async def login(body: UserLogin, db: AsyncSession = Depends(get_db)) -> Token:
+@limiter.limit(LOGIN_LIMIT)
+async def login(
+    request: Request, body: UserLogin, db: AsyncSession = Depends(get_db)
+) -> Token:
+    # Brute-force control: LOGIN_LIMIT (5/min per IP) is enforced by the
+    # @limiter.limit decorator above (Phase 1) — no per-account lockout needed.
     user = (
         await db.execute(select(User).where(User.email == body.email))
     ).scalar_one_or_none()
@@ -78,8 +87,9 @@ async def login(body: UserLogin, db: AsyncSession = Depends(get_db)) -> Token:
 
 
 @router.post("/google", response_model=GoogleAuthResponse)
+@limiter.limit(GOOGLE_LIMIT)
 async def google_auth(
-    body: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
+    request: Request, body: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
 ) -> GoogleAuthResponse:
     """Verify a Google ID token, upsert the user, and issue the app JWT.
 

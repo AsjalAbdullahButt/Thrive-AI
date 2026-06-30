@@ -12,10 +12,42 @@ diagnoses, never recommends medication.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
 from ..config import get_settings
 
 logger = logging.getLogger("thrive-ai.llm")
+
+_QUOTA_TTL_SECONDS = 24 * 60 * 60
+
+
+def _quota_key(user_id: str) -> str:
+    # Per-user, per-UTC-day counter key (e.g. llm_quota:<id>:2026-06-30).
+    today = datetime.now(timezone.utc).date()
+    return f"llm_quota:{user_id}:{today.isoformat()}"
+
+
+async def _llm_quota_exceeded(cache, user_id: str | None) -> bool:
+    """True if the user has hit the daily LLM cap (flaw #11). Best-effort: no
+    cache or no user_id => not limited. Uses the existing CacheClient (Redis or
+    in-process); the get-then-set increment is non-atomic, which is acceptable
+    for an FYP cost guard (a tiny over-count under heavy concurrency is fine)."""
+    if cache is None or not user_id:
+        return False
+    cap = get_settings().LLM_DAILY_CAP
+    if cap <= 0:
+        return False
+    used = await cache.get_json(_quota_key(user_id))
+    return int(used or 0) >= cap
+
+
+async def _bump_llm_quota(cache, user_id: str | None) -> None:
+    """Increment the user's daily LLM call counter (TTL 24h)."""
+    if cache is None or not user_id:
+        return
+    key = _quota_key(user_id)
+    used = await cache.get_json(key)
+    await cache.set_json(key, int(used or 0) + 1, _QUOTA_TTL_SECONDS)
 
 NON_CLINICAL_DISCLAIMER = (
     "You are Thrive, a supportive, non-clinical mental-wellness companion. You "
@@ -157,12 +189,18 @@ def _grounded_system_prompt(stress_state: str, confidence: float) -> str:
 
 
 async def generate_grounded_reply(
-    message: str, stress_state: str, confidence: float
+    message: str,
+    stress_state: str,
+    confidence: float,
+    *,
+    user_id: str | None = None,
+    cache=None,
 ) -> tuple[str, str | None]:
     """Return (assistant_text, technique) grounded by the model's stress_state.
 
-    On a missing API key or any provider error, degrade to a warm templated reply
-    keyed off stress_state — the chat endpoint never raises (Policy 4).
+    On a missing API key, an exceeded per-user daily cap, or any provider error,
+    degrade to a warm templated reply keyed off stress_state — the chat endpoint
+    never raises (Policy 4).
     """
     state = stress_state if stress_state in _STATE_FALLBACK else "unknown"
     settings = get_settings()
@@ -171,6 +209,11 @@ async def generate_grounded_reply(
     if not api_key:
         logger.info("No ANTHROPIC_API_KEY — grounded CBT fallback (%s).", state)
         return _STATE_FALLBACK[state]
+
+    if await _llm_quota_exceeded(cache, user_id):
+        logger.info("Daily LLM cap reached for user %s — grounded fallback.", user_id)
+        return _STATE_FALLBACK[state]
+    await _bump_llm_quota(cache, user_id)
 
     try:
         from anthropic import AsyncAnthropic
@@ -201,12 +244,18 @@ async def generate_grounded_reply(
 
 
 async def generate_reply(
-    message: str, stress_context: dict | None = None
+    message: str,
+    stress_context: dict | None = None,
+    *,
+    user_id: str | None = None,
+    cache=None,
 ) -> tuple[str, str | None]:
     """Return (assistant_text, technique_delivered).
 
     technique_delivered is a CBT technique name when one was offered (always set
-    on the fallback path; None when a free-form LLM reply was returned).
+    on the fallback path; None when a free-form LLM reply was returned). A missing
+    key, an exceeded per-user daily cap, or any provider error degrades to the
+    local CBT library (Policy 4).
     """
     settings = get_settings()
     api_key = (settings.ANTHROPIC_API_KEY or "").strip()
@@ -214,6 +263,11 @@ async def generate_reply(
     if not api_key:
         logger.info("No ANTHROPIC_API_KEY set — using local CBT fallback.")
         return _fallback(stress_context)
+
+    if await _llm_quota_exceeded(cache, user_id):
+        logger.info("Daily LLM cap reached for user %s — CBT fallback.", user_id)
+        return _fallback(stress_context)
+    await _bump_llm_quota(cache, user_id)
 
     try:
         from anthropic import AsyncAnthropic

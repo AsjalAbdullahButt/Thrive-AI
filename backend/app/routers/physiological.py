@@ -1,13 +1,14 @@
 """Physiological: run the model + persist a reading, and list readings."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..deps import get_cache, get_ml, get_owned_session
 from ..models import PhysiologicalReading, User
+from ..rate_limit import ESTIMATE_LIMIT, limiter
 from ..redis_client import STRESS_CTX_TTL_SECONDS, CacheClient, stress_ctx_key
 from ..schemas.physiological import EstimateRequest, EstimateResponse, ReadingOut
 from ..security import get_current_user
@@ -28,7 +29,9 @@ async def feature_contract(ml: MLService = Depends(get_ml)) -> dict:
 
 
 @router.post("/estimate", response_model=EstimateResponse)
+@limiter.limit(ESTIMATE_LIMIT)
 async def estimate(
+    request: Request,
     body: EstimateRequest,
     current: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

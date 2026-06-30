@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "anthropic"
     ANTHROPIC_API_KEY: str = ""
     LLM_MODEL: str = "claude-haiku-4-5-20251001"
+    # Per-user daily cap on LLM provider calls (flaw #11). Beyond this the chat
+    # returns the CBT fallback instead of calling the provider — bounds cost.
+    # Counter lives in the existing CacheClient (Redis or in-process). <=0 disables.
+    LLM_DAILY_CAP: int = 100
 
     # Safety guardrail: "heuristic" (default) or "distilbert" (future slot)
     SAFETY_MODE: str = "heuristic"

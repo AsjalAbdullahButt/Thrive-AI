@@ -26,6 +26,8 @@ python-jose[cryptography]>=3.3.0
 bcrypt>=4.1.0
 # Google Sign-In: server-side ID-token verification (no Firebase).
 google-auth>=2.30,<3.0
+# Rate limiting / abuse protection (per-route throttles; in-memory storage).
+slowapi>=0.1.9
 
 # ── Cache (optional at runtime; app degrades to in-process cache) ───────────
 redis>=5.0.0

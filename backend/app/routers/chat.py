@@ -7,13 +7,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..deps import get_cache, get_guardrail, get_owned_session
 from ..models import ChatInteraction, PhysiologicalReading, Session, User
+from ..rate_limit import CHAT_LIMIT, limiter
 from ..redis_client import CacheClient, stress_ctx_key
 from ..schemas.chat import (
     ChatHistoryItem,
@@ -108,7 +109,9 @@ async def _resolve_stress_state(
 
 
 @router.post("", response_model=ChatTurnResponse)
+@limiter.limit(CHAT_LIMIT)
 async def chat(
+    request: Request,
     body: ChatTurnRequest,
     current: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -152,8 +155,9 @@ async def chat(
         )
 
     # 2) Safe path: model-grounded LLM with templated fallback (never raises).
+    #    Pass user_id + cache so the per-user daily LLM cost guard applies.
     reply, technique = await generate_grounded_reply(
-        body.message, stress_state, confidence
+        body.message, stress_state, confidence, user_id=current.user_id, cache=cache
     )
 
     # 3) Persist and return.
@@ -178,7 +182,9 @@ async def chat(
 
 
 @router.post("/message", response_model=ChatResponse)
+@limiter.limit(CHAT_LIMIT)
 async def send_message(
+    request: Request,
     body: ChatRequest,
     current: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -216,8 +222,11 @@ async def send_message(
             stress_at_time=float(stress_at_time) if stress_at_time is not None else None,
         )
 
-    # 2) Safe path: LLM with CBT fallback (never raises).
-    ai_text, technique = await generate_reply(body.message, ctx)
+    # 2) Safe path: LLM with CBT fallback (never raises). user_id + cache thread
+    #    through for the per-user daily LLM cost guard.
+    ai_text, technique = await generate_reply(
+        body.message, ctx, user_id=current.user_id, cache=cache
+    )
 
     # 3) Persist and return.
     interaction = ChatInteraction(
