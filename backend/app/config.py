@@ -4,6 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/ root (parent of the app/ package). Used to resolve the .env file and
@@ -19,13 +20,19 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Deployment environment: "dev" (default) or "prod". In prod the app refuses
+    # to boot with dev-only CORS origins; transport is assumed HTTPS (terminate
+    # TLS at the proxy — documented, not enforced here).
+    ENV: str = "dev"
+
     # Database (MySQL, async)
     DATABASE_URL: str
 
     # Redis (optional — app degrades to in-process cache if unreachable)
     REDIS_URL: str = "redis://localhost:6379/0"
 
-    # JWT auth
+    # JWT auth. JWT_SECRET is validated below: it must be set, not the placeholder,
+    # and at least 32 chars — the app refuses to boot insecurely (flaw #7).
     JWT_SECRET: str
     JWT_ALG: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
@@ -46,6 +53,15 @@ class Settings(BaseSettings):
 
     # Safety guardrail: "heuristic" (default) or "distilbert" (future slot)
     SAFETY_MODE: str = "heuristic"
+
+    # Symmetric key (base64 Fernet) used to encrypt chat content at rest (flaw
+    # #8). Validated below: a provided key must be a valid Fernet key; if absent
+    # we auto-generate an EPHEMERAL one in dev (and warn) but REQUIRE it in prod.
+    CHAT_ENCRYPTION_KEY: str = ""
+
+    # Admin API key guarding the crisis-audit route (GET /admin/safety-events).
+    # Empty by default => the route returns 404 and is invisible (flaw #6).
+    ADMIN_API_KEY: str = ""
 
     # Map the model's raw class labels -> the semantic stress_state the chat
     # layer consumes. CONFIRMED against the trained artifact (model.joblib):
@@ -79,6 +95,85 @@ class Settings(BaseSettings):
     def model_path_resolved(self) -> Path:
         p = Path(self.MODEL_PATH)
         return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
+
+    # ── Startup-safety validators (flaw #7) ────────────────────────────────
+    @field_validator("ENV")
+    @classmethod
+    def _validate_env(cls, v: str) -> str:
+        val = (v or "dev").strip().lower()
+        if val not in {"dev", "prod"}:
+            raise ValueError("ENV must be 'dev' or 'prod'.")
+        return val
+
+    @field_validator("JWT_SECRET")
+    @classmethod
+    def _validate_jwt_secret(cls, v: str) -> str:
+        """Refuse to boot with a missing, placeholder, or weak signing key."""
+        secret = (v or "").strip()
+        if not secret:
+            raise ValueError(
+                "JWT_SECRET must be set. Generate one with: "
+                'python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        if secret.upper() == "CHANGE_ME":
+            raise ValueError(
+                "JWT_SECRET is still the placeholder 'CHANGE_ME'. Generate one with: "
+                'python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        if len(secret) < 32:
+            raise ValueError(
+                f"JWT_SECRET must be at least 32 characters (got {len(secret)})."
+            )
+        return v
+
+    @model_validator(mode="after")
+    def _validate_prod(self) -> "Settings":
+        """In prod, reject dev-only CORS origins. JWT_SECRET strength is already
+        enforced above; HTTPS transport is assumed (documented, not enforced)."""
+        if self.ENV == "prod":
+            dev_markers = ("localhost", "127.0.0.1", "10.0.2.2")
+            insecure = [
+                o
+                for o in self.cors_origins_list
+                if any(m in o for m in dev_markers)
+            ]
+            if insecure:
+                raise ValueError(
+                    "In prod, CORS_ORIGINS must not include dev origins "
+                    f"{insecure}. Set explicit production origins."
+                )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_chat_encryption_key(self) -> "Settings":
+        """Validate (or, in dev, auto-generate) the chat-at-rest Fernet key."""
+        import logging
+
+        from cryptography.fernet import Fernet
+
+        key = (self.CHAT_ENCRYPTION_KEY or "").strip()
+        if not key:
+            if self.ENV == "prod":
+                raise ValueError(
+                    "CHAT_ENCRYPTION_KEY is required in prod. Generate one with: "
+                    'python -c "from cryptography.fernet import Fernet; '
+                    'print(Fernet.generate_key().decode())"'
+                )
+            # Dev: don't block local work — generate an ephemeral key + warn.
+            self.CHAT_ENCRYPTION_KEY = Fernet.generate_key().decode()
+            logging.getLogger("thrive-ai.config").warning(
+                "CHAT_ENCRYPTION_KEY not set — generated an EPHEMERAL dev key. "
+                "Chat rows encrypted now will NOT decrypt after a restart. Set "
+                "CHAT_ENCRYPTION_KEY in .env to persist them."
+            )
+        else:
+            try:
+                Fernet(key.encode())
+            except Exception as e:  # noqa: BLE001
+                raise ValueError(
+                    f"CHAT_ENCRYPTION_KEY is not a valid Fernet key: {e}"
+                )
+        return self
 
 
 @lru_cache

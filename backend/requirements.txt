@@ -28,6 +28,10 @@ bcrypt>=4.1.0
 google-auth>=2.30,<3.0
 # Rate limiting / abuse protection (per-route throttles; in-memory storage).
 slowapi>=0.1.9
+# Symmetric encryption (Fernet) for chat content at rest. Already present as a
+# transitive dependency of python-jose[cryptography]; pinned here to make the
+# direct use explicit — not a new top-level footprint.
+cryptography>=43
 
 # ── Cache (optional at runtime; app degrades to in-process cache) ───────────
 redis>=5.0.0

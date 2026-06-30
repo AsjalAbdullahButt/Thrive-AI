@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..database import get_db
+from ..deps import get_cache
 from ..models import User
 from ..rate_limit import GOOGLE_LIMIT, LOGIN_LIMIT, REGISTER_LIMIT, limiter
+from ..redis_client import CacheClient
 from ..schemas.auth import (
     GoogleAuthRequest,
     GoogleAuthResponse,
@@ -23,8 +25,10 @@ from ..schemas.auth import (
 )
 from ..security import (
     create_access_token,
+    get_bearer_token,
     get_current_user,
     hash_password,
+    revoke_token,
     verify_password,
 )
 from ..utils import utcnow
@@ -173,3 +177,15 @@ async def google_auth(
 @router.get("/me", response_model=UserOut)
 async def me(current: User = Depends(get_current_user)) -> User:
     return current
+
+
+@router.post("/logout")
+async def logout(
+    current: User = Depends(get_current_user),
+    token: str = Depends(get_bearer_token),
+    cache: CacheClient = Depends(get_cache),
+) -> dict:
+    """Revoke the caller's token by adding its jti to the denylist (TTL =
+    remaining token lifetime). Subsequent requests with it return 401."""
+    await revoke_token(token, cache)
+    return {"detail": "Signed out."}

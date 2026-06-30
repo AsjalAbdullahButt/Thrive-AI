@@ -16,6 +16,9 @@ from app.models import Base  # noqa: E402  (importing registers all tables)
 
 
 async def main() -> None:
+    # Importing app.models above registers EVERY table on Base.metadata —
+    # including the Phase-5 `safety_events` crisis-audit table — so create_all
+    # provisions it automatically. Idempotent: existing tables are left intact.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     print("Tables ensured:", ", ".join(sorted(Base.metadata.tables.keys())))

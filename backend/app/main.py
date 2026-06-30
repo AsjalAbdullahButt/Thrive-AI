@@ -7,10 +7,13 @@ Flutter dev origins. /health reports DB + cache + model status.
 from __future__ import annotations
 
 import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
@@ -19,7 +22,7 @@ from .config import get_settings
 from .database import engine
 from .rate_limit import limiter, rate_limit_exceeded_handler
 from .redis_client import CacheClient
-from .routers import auth, chat, dashboard, physiological, sessions
+from .routers import admin, auth, chat, dashboard, physiological, sessions
 from .services.ml_service import MLService
 from .services.safety_guardrail import get_guardrail
 
@@ -65,20 +68,49 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
-app.add_middleware(
-    CORSMiddleware,
+# CORS is driven entirely by CORS_ORIGINS. The localhost/emulator regex is
+# enabled ONLY in dev; in prod we require explicit origins (no regex).
+_cors_kwargs = dict(
     allow_origins=settings.cors_origins_list,
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+if settings.ENV == "dev":
+    _cors_kwargs["allow_origin_regex"] = (
+        r"http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?"
+    )
+app.add_middleware(CORSMiddleware, **_cors_kwargs)
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    """Assign an X-Request-ID, log method/path/status/latency, echo the id.
+
+    NEVER logs request/response bodies — chat content is sensitive (flaw #15)."""
+    request_id = uuid.uuid4().hex
+    request.state.request_id = request_id
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "%s %s -> %s (%.1fms) [%s]",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+        request_id,
+    )
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(sessions.router)
 app.include_router(physiological.router)
 app.include_router(chat.router)
 app.include_router(dashboard.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["meta"])

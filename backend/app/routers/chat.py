@@ -13,7 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..deps import get_cache, get_guardrail, get_owned_session
-from ..models import ChatInteraction, PhysiologicalReading, Session, User
+from ..models import (
+    ChatInteraction,
+    PhysiologicalReading,
+    SafetyEvent,
+    Session,
+    User,
+)
 from ..rate_limit import CHAT_LIMIT, limiter
 from ..redis_client import CacheClient, stress_ctx_key
 from ..schemas.chat import (
@@ -29,6 +35,9 @@ from ..services.safety_guardrail import CRISIS_RESPONSE, CRISIS_THRESHOLD, Safet
 from ..utils import utcnow
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+# Length of the (encrypted) message excerpt stored in the crisis audit trail.
+_EXCERPT_LEN = 500
 
 
 async def _resolve_chat_session(
@@ -145,6 +154,15 @@ async def chat(
             technique_delivered=None,
         )
         db.add(interaction)
+        # Crisis audit trail: write in the SAME transaction (encrypted excerpt).
+        db.add(
+            SafetyEvent(
+                user_id=current.user_id,
+                session_id=session.session_id,
+                crisis_confidence=Decimal(str(round(crisis_conf, 3))),
+                message_excerpt=body.message[:_EXCERPT_LEN],
+            )
+        )
         await db.commit()
         return ChatTurnResponse(
             reply=CRISIS_RESPONSE,
@@ -212,6 +230,15 @@ async def send_message(
             technique_delivered=None,
         )
         db.add(interaction)
+        # Crisis audit trail: write in the SAME transaction (encrypted excerpt).
+        db.add(
+            SafetyEvent(
+                user_id=current.user_id,
+                session_id=body.session_id,
+                crisis_confidence=Decimal(str(round(confidence, 3))),
+                message_excerpt=body.message[:_EXCERPT_LEN],
+            )
+        )
         await db.commit()
         await db.refresh(interaction)
         return ChatResponse(

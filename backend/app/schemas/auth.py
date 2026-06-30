@@ -2,15 +2,26 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    password: str = Field(min_length=6, max_length=128)
+    # Password policy (flaw #10): >= 8 chars, at least one letter and one digit.
+    # bcrypt's 72-byte handling is unchanged (see security.py).
+    password: str = Field(min_length=8, max_length=128)
     date_of_birth: date | None = None
     gender: str | None = Field(default=None, max_length=20)
+
+    @field_validator("password")
+    @classmethod
+    def _password_complexity(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v):
+            raise ValueError("Password must contain at least one letter.")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one digit.")
+        return v
 
 
 class UserLogin(BaseModel):

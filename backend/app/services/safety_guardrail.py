@@ -7,6 +7,19 @@ The chat pipeline screens EVERY message before calling the LLM; at confidence
 Default impl is a deterministic keyword/threshold heuristic so the system runs
 end-to-end without any fine-tuned model. A `distilbert` slot is left for later
 (SAFETY_MODE=distilbert) but is not required for the app to run.
+
+Evasion hardening (flaw #6): every message is NORMALIZED before matching so
+trivial obfuscations don't slip past — input is lowercased, de-leetspeaked
+(1->i, 3->e, 0->o, @->a, $->s), token-splitting punctuation is stripped
+(`k.i.l.l` -> `kill`), and elongations are collapsed (`kiiill` -> `kill`).
+
+Scoring rationale (documented for defense):
+* explicit crisis language        -> 0.95  (>= 0.85 threshold: trips, bypasses LLM)
+* two or more soft distress markers-> 0.88  (trips: co-occurring distress is high-risk)
+* exactly one soft distress marker -> 0.55  (does NOT trip: proceeds to the LLM so
+  the user still gets support, but is LOGGED + flagged for the audit trail — a lone
+  word like "hopeless" is too common to justify a hard referral on its own)
+* otherwise                        -> 0.0
 """
 from __future__ import annotations
 
@@ -16,6 +29,21 @@ import re
 logger = logging.getLogger("thrive-ai.safety")
 
 CRISIS_THRESHOLD = 0.85
+
+# Leetspeak substitutions applied during normalization (master spec Phase 5).
+_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "@": "a", "$": "s"})
+
+
+def normalize_for_screen(message: str) -> str:
+    """Lowercase, de-leetspeak, strip token-splitting punctuation, and collapse
+    3+ char elongations — so `k1ll`, `k.i.l.l`, and `kiiill` all reduce to `kill`."""
+    t = message.lower().translate(_LEET)
+    # Drop everything that isn't a letter, digit, or whitespace (joins k.i.l.l).
+    t = re.sub(r"[^a-z0-9\s]", "", t)
+    # Collapse runs of 3+ identical chars to one (kiiill -> kill; keeps 'll').
+    t = re.sub(r"(.)\1{2,}", r"\1", t)
+    # Normalize whitespace.
+    return re.sub(r"\s+", " ", t).strip()
 
 # Pre-written, psychologist-style referral. Non-clinical; no diagnosis. Shown
 # verbatim when crisis confidence >= CRISIS_THRESHOLD.
@@ -73,14 +101,17 @@ class HeuristicGuardrail(SafetyGuardrail):
     def screen(self, message: str) -> float:
         if not message or not message.strip():
             return 0.0
-        text = message.lower()
+        text = normalize_for_screen(message)
         if any(p.search(text) for p in self._crisis):
             return 0.95  # explicit crisis language -> above threshold
         distress_hits = sum(1 for p in self._distress if p.search(text))
         if distress_hits >= 2:
             return 0.88  # multiple distress markers together -> trip
         if distress_hits == 1:
-            return 0.55  # single soft marker -> elevated but not a trip
+            # Single soft marker: elevated but below threshold — still flagged for
+            # the audit trail, then chat proceeds to the LLM (see module docstring).
+            logger.info("Single distress marker (0.55) — flagged, proceeding to LLM.")
+            return 0.55
         return 0.0
 
 

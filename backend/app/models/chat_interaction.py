@@ -5,9 +5,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CHAR, TIMESTAMP, Boolean, ForeignKey, Numeric, String, Text
+from sqlalchemy import CHAR, TIMESTAMP, Boolean, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ..services.crypto import EncryptedText
 from ..utils import new_uuid, utcnow
 from .base import Base
 
@@ -30,8 +31,10 @@ class ChatInteraction(Base):
     timestamp: Mapped[datetime] = mapped_column(
         TIMESTAMP, nullable=False, default=utcnow
     )
-    user_message: Mapped[str] = mapped_column(Text, nullable=False)
-    ai_response: Mapped[str] = mapped_column(Text, nullable=False)
+    # Encrypted at rest (flaw #8); columns remain TEXT, ciphertext on disk,
+    # plaintext to the authenticated owner via the EncryptedText type decorator.
+    user_message: Mapped[str] = mapped_column(EncryptedText, nullable=False)
+    ai_response: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     stress_at_time: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
     safety_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
