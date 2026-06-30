@@ -71,6 +71,15 @@ class CacheClient:
             return None
         return json.loads(payload)
 
+    async def delete(self, key: str) -> None:
+        if self._redis is not None:
+            try:
+                await self._redis.delete(key)
+                return
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Redis DEL failed (%s); falling back this call.", e)
+        self._memory.pop(key, None)
+
     async def ping(self) -> bool:
         if self._redis is not None:
             try:

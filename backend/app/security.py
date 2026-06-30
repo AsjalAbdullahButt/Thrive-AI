@@ -87,6 +87,41 @@ def get_bearer_token(
     return creds.credentials
 
 
+_RESET_PURPOSE = "pwreset"
+
+
+def create_reset_token(subject: str, minutes: int = 15) -> str:
+    """A short-lived, single-purpose token proving an OTP was verified (Phase 11).
+    Distinct from access tokens via the `purpose` claim, so it can't be used as
+    a session credential."""
+    now = utcnow()
+    payload = {
+        "sub": subject,
+        "exp": now + timedelta(minutes=minutes),
+        "iat": now,
+        "purpose": _RESET_PURPOSE,
+        "jti": uuid.uuid4().hex,
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
+
+
+def decode_reset_token(token: str) -> str:
+    """Return the subject (email) of a valid reset token, else raise 400."""
+    bad = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="This reset link is invalid or has expired. Please request a new code.",
+    )
+    try:
+        payload = jwt.decode(
+            token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
+        )
+    except JWTError:
+        raise bad
+    if payload.get("purpose") != _RESET_PURPOSE or not payload.get("sub"):
+        raise bad
+    return str(payload["sub"])
+
+
 async def revoke_token(token: str, cache: CacheClient) -> None:
     """Add the token's jti to the denylist with TTL = remaining lifetime.
 

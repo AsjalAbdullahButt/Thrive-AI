@@ -5,10 +5,12 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../data/password_reset_service.dart';
 
 /// Requests the email to which a verification code will be sent.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -21,6 +23,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
   bool _submitted = false;
+  bool _loading = false;
   String? _emailError;
 
   @override
@@ -29,10 +32,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _sendCode() {
+  Future<void> _sendCode() async {
     _submitted = true;
     setState(() => _emailError = Validators.email(_emailController.text));
-    if (_emailError == null) Navigator.pushNamed(context, AppRoutes.otp);
+    if (_emailError != null) return;
+
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _loading = true);
+    try {
+      await PasswordResetService.instance.requestCode(_emailController.text);
+      navigator.pushNamed(
+        AppRoutes.otp,
+        arguments: _emailController.text.trim(),
+      );
+    } on ApiException catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -91,7 +111,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       onSubmitted: (_) => _sendCode(),
                     ),
                     const SizedBox(height: 24),
-                    PrimaryButton(label: 'Send Code', onPressed: _sendCode),
+                    PrimaryButton(
+                      label: 'Send Code',
+                      loading: _loading,
+                      onPressed: _loading ? null : _sendCode,
+                    ),
                     const SizedBox(height: 20),
                     Center(
                       child: GestureDetector(

@@ -32,6 +32,10 @@ REGISTER_LIMIT = "3/minute"
 GOOGLE_LIMIT = "10/minute"
 CHAT_LIMIT = "20/minute"
 ESTIMATE_LIMIT = "60/minute"
+# Password-reset flow (Phase 11): throttle request + brute-force of the OTP.
+FORGOT_LIMIT = "3/minute"
+VERIFY_OTP_LIMIT = "10/minute"
+RESET_LIMIT = "5/minute"
 
 
 def _safe_subject(token: str) -> str | None:

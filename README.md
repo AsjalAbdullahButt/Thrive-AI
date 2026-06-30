@@ -59,6 +59,38 @@ This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore**
 | 📦 Model Serialization | joblib |
 | 📋 Cross-Validation | Scikit-learn (LOSO) |
 | 🗄️ Dataset | WESAD (Wearable Stress & Affect Detection) |
+| 🚀 Backend API | FastAPI · async SQLAlchemy 2.x |
+| 🛢️ Database | **MySQL 8.0+** (async via `aiomysql`) |
+| ⚡ Cache | Redis (optional; degrades to an in-process TTL cache) |
+| 🤖 LLM (chat) | Anthropic (optional; falls back to a local CBT script library) |
+| 📱 Mobile App | Flutter · Dio · `flutter_secure_storage` |
+| 🛡️ Hardening | `slowapi` (rate limiting) · Fernet/`cryptography` (chat encryption at rest) |
+
+> **Database note:** Thrive-AI uses **MySQL 8.0+** (async `aiomysql`) end-to-end — there is no PostgreSQL anywhere in the implementation.
+
+---
+
+## 🏗️ Full-Stack Application & Hardening
+
+Beyond the ML model, Thrive-AI ships a hardened FastAPI backend and a live Flutter app. The data the app shows is **real model output**, not mock data.
+
+### Backend security & resilience
+
+- **Rate limiting** (`slowapi`): per-route throttles keyed by JWT subject (authenticated) or client IP — login `5/min`, register `3/min`, Google `10/min`, chat `20/min`, estimate `60/min`, plus a **per-user daily LLM cost cap** that degrades to the CBT fallback instead of erroring.
+- **Startup safety:** the app refuses to boot with a missing/placeholder/weak `JWT_SECRET`; in `ENV=prod` it also rejects dev CORS origins and **requires** `CHAT_ENCRYPTION_KEY`.
+- **Auth lifecycle:** JWTs carry a `jti`; `POST /auth/logout` adds it to a denylist (revocation). Password policy ≥ 8 chars with a letter and a digit.
+- **Encryption at rest:** chat `user_message` / `ai_response` (and crisis-audit excerpts) are **Fernet-encrypted** transparently via a SQLAlchemy `TypeDecorator` — ciphertext on disk, plaintext only to the authenticated owner.
+- **Crisis guardrail:** every message is **normalized** (de-leetspeak, punctuation stripping, elongation collapse) before screening, so `k1ll` / `k.i.l.l` / `kiiill` all trip. Crisis turns are written to an encrypted `safety_events` audit trail, readable via a key-gated `GET /admin/safety-events` (404 / invisible by default).
+- **Operability:** every response carries an `X-Request-ID` (structured logging, never bodies); `/ready` gates traffic on model load; `/health` reports db/cache/model.
+- **Password reset:** real flow — `forgot-password` → `verify-otp` → `reset-password` (OTP in cache, dev-logged; single-use; signed short-lived reset token; rate-limited).
+
+### Flutter app — live data
+
+- Feature repositories (`DashboardRepository`, `VitalsRepository`, `SessionRepository`, `ProfileRepository`, `AnalyticsRepository`, `EstimateRepository`) call the live backend; screens render **loading / empty / error** states with pull-to-refresh.
+- **Honest sensor demo:** "Connect" / "Sync Now" streams a curated, clearly-labelled **WESAD replay** (`assets/wesad_replay.csv`, baseline + stress + amusement) through `POST /physiological/estimate`, so the dashboard, vitals and chat stress-context reflect genuine Random-Forest output. The UI labels it *"Simulated sensor stream (WESAD replay)"*.
+- **Resilience & a11y:** offline banner (`connectivity_plus`), idempotent-GET retry with backoff, session-expiry snackbar, `Semantics` labels, a live 4000-char chat counter, and confirmation dialogs on destructive actions.
+
+See **[DEFENSE_NOTES.md](DEFENSE_NOTES.md)**, **[VALIDATION_REPORT.md](VALIDATION_REPORT.md)**, **[backend/MIGRATIONS.md](backend/MIGRATIONS.md)**, and the end-to-end script **[scripts/smoke_e2e.md](scripts/smoke_e2e.md)**.
 
 ---
 

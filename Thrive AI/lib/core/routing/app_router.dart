@@ -44,9 +44,15 @@ abstract final class AppRouter {
       case AppRoutes.forgotPassword:
         return _page(const ForgotPasswordScreen(), settings);
       case AppRoutes.otp:
-        return _page(const OtpVerificationScreen(), settings);
+        return _page(
+          OtpVerificationScreen(email: (args as String?) ?? ''),
+          settings,
+        );
       case AppRoutes.resetPassword:
-        return _page(const ResetPasswordScreen(), settings);
+        return _page(
+          ResetPasswordScreen(resetToken: (args as String?) ?? ''),
+          settings,
+        );
       case AppRoutes.connectDevice:
         return _page(const ConnectDeviceScreen(), settings);
 

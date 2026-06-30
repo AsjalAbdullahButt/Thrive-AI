@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,11 +10,15 @@ import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../data/password_reset_service.dart';
 import '../widgets/password_strength_bar.dart';
 
 /// Sets a new password after successful code verification.
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key});
+  const ResetPasswordScreen({super.key, this.resetToken = ''});
+
+  /// Short-lived reset token from the OTP step (threaded via the router).
+  final String resetToken;
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -25,6 +30,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _submitted = false;
+  bool _loading = false;
   String? _passwordError;
   String? _confirmError;
 
@@ -56,20 +62,35 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  void _reset() {
+  Future<void> _reset() async {
     _submitted = true;
     setState(_validate);
     if (_passwordError != null || _confirmError != null) return;
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AppRoutes.login,
-      (route) => route.settings.name == AppRoutes.home,
-    );
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Password reset successfully')),
+
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _loading = true);
+    try {
+      await PasswordResetService.instance.resetPassword(
+        widget.resetToken,
+        _passwordController.text,
       );
+      navigator.pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (route) => route.settings.name == AppRoutes.home,
+      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Password reset successfully')),
+        );
+    } on ApiException catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -155,7 +176,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    PrimaryButton(label: 'Reset Password', onPressed: _reset),
+                    PrimaryButton(
+                      label: 'Reset Password',
+                      loading: _loading,
+                      onPressed: _loading ? null : _reset,
+                    ),
                     SizedBox(height: bottomInset + 24),
                   ],
                 ),

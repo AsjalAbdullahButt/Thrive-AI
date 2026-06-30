@@ -12,19 +12,34 @@ from ..config import get_settings
 from ..database import get_db
 from ..deps import get_cache
 from ..models import User
-from ..rate_limit import GOOGLE_LIMIT, LOGIN_LIMIT, REGISTER_LIMIT, limiter
+from ..rate_limit import (
+    FORGOT_LIMIT,
+    GOOGLE_LIMIT,
+    LOGIN_LIMIT,
+    REGISTER_LIMIT,
+    RESET_LIMIT,
+    VERIFY_OTP_LIMIT,
+    limiter,
+)
 from ..redis_client import CacheClient
 from ..schemas.auth import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     GoogleAuthRequest,
     GoogleAuthResponse,
     GoogleUser,
+    ResetPasswordRequest,
     Token,
     UserCreate,
     UserLogin,
     UserOut,
+    VerifyOtpRequest,
+    VerifyOtpResponse,
 )
 from ..security import (
     create_access_token,
+    create_reset_token,
+    decode_reset_token,
     get_bearer_token,
     get_current_user,
     hash_password,
@@ -32,6 +47,13 @@ from ..security import (
     verify_password,
 )
 from ..utils import utcnow
+
+# OTP cache key + TTL for the password-reset flow.
+_OTP_TTL_SECONDS = 10 * 60
+
+
+def _otp_key(email: str) -> str:
+    return f"pwreset_otp:{email}"
 
 logger = logging.getLogger("thrive-ai.auth")
 
@@ -189,3 +211,71 @@ async def logout(
     remaining token lifetime). Subsequent requests with it return 401."""
     await revoke_token(token, cache)
     return {"detail": "Signed out."}
+
+
+# ── Password reset (Phase 11) ───────────────────────────────────────────────
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
+@limiter.limit(FORGOT_LIMIT)
+async def forgot_password(
+    request: Request,
+    body: ForgotPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    cache: CacheClient = Depends(get_cache),
+) -> ForgotPasswordResponse:
+    """Issue a 6-digit OTP for a known email. The response is always generic
+    (no user enumeration). In dev the code is logged to the server console; in
+    prod it would be emailed (documented future step — no email dependency)."""
+    email = body.email.strip().lower()
+    user = (
+        await db.execute(select(User).where(User.email == email))
+    ).scalar_one_or_none()
+    if user is not None:
+        code = f"{secrets.randbelow(1000000):06d}"
+        await cache.set_json(_otp_key(email), code, _OTP_TTL_SECONDS)
+        if get_settings().ENV == "dev":
+            logger.info(
+                "DEV password-reset OTP for %s: %s (emailed in prod)", email, code
+            )
+    return ForgotPasswordResponse()
+
+
+@router.post("/verify-otp", response_model=VerifyOtpResponse)
+@limiter.limit(VERIFY_OTP_LIMIT)
+async def verify_otp(
+    request: Request,
+    body: VerifyOtpRequest,
+    cache: CacheClient = Depends(get_cache),
+) -> VerifyOtpResponse:
+    """Validate the OTP and return a short-lived signed reset token. The OTP is
+    single-use (deleted on success)."""
+    email = body.email.strip().lower()
+    stored = await cache.get_json(_otp_key(email))
+    if stored is None or str(stored) != body.code.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="That code is incorrect or has expired.",
+        )
+    await cache.delete(_otp_key(email))  # single-use
+    return VerifyOtpResponse(reset_token=create_reset_token(email))
+
+
+@router.post("/reset-password")
+@limiter.limit(RESET_LIMIT)
+async def reset_password(
+    request: Request,
+    body: ResetPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Set a new password using a valid reset token (from /verify-otp)."""
+    email = decode_reset_token(body.reset_token)
+    user = (
+        await db.execute(select(User).where(User.email == email))
+    ).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link is invalid or has expired.",
+        )
+    user.password_hash = hash_password(body.new_password)
+    await db.commit()
+    return {"detail": "Your password has been reset. Please sign in."}
