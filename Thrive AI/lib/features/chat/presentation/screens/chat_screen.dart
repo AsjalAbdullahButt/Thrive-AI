@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,6 +9,8 @@ import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../data/chat_mock.dart';
+import '../../data/chat_repository.dart';
+import '../../data/speech_service.dart';
 import '../../models/chat_message.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/chat_input_bar.dart';
@@ -40,13 +41,10 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scrollController = ScrollController();
   bool _typing = false;
   bool _listening = false;
-  Timer? _botTimer;
-  Timer? _micTimer;
 
   @override
   void dispose() {
-    _botTimer?.cancel();
-    _micTimer?.cancel();
+    SpeechService.instance.cancel();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -64,44 +62,136 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _send(String text) {
+  Future<void> _send(String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || _typing) return;
+    final message = ChatMessage(
+      sender: ChatSender.user,
+      text: trimmed,
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+    );
     setState(() {
-      _messages.add(ChatMessage(sender: ChatSender.user, text: trimmed));
+      _messages.add(message);
       _controller.clear();
       _typing = true;
     });
     _scrollToBottom();
-    _botTimer = Timer(const Duration(milliseconds: 1200), () {
+    await _deliver(message);
+  }
+
+  /// Send [userMessage] to the model-grounded backend; append the reply, or mark
+  /// the message failed (with inline retry) without losing the user's text.
+  Future<void> _deliver(ChatMessage userMessage) async {
+    try {
+      final turn = await ChatRepository.instance.send(userMessage.text);
       if (!mounted) return;
       setState(() {
         _typing = false;
-        _messages.add(
-          ChatMessage(sender: ChatSender.bot, text: ChatMock.reply(trimmed)),
-        );
+        _messages.add(ChatMessage(sender: ChatSender.bot, text: turn.reply));
       });
       _scrollToBottom();
-    });
+    } on ApiException catch (e) {
+      _markFailed(userMessage, e.message);
+    } catch (_) {
+      _markFailed(userMessage, 'Something went wrong. Tap the message to retry.');
+    }
   }
 
-  void _toggleMic() {
+  void _markFailed(ChatMessage message, String reason) {
+    if (!mounted) return;
+    setState(() {
+      _typing = false;
+      _setStatus(message.id, ChatStatus.failed);
+    });
+    _snack(reason);
+  }
+
+  void _setStatus(String? id, ChatStatus status) {
+    if (id == null) return;
+    final i = _messages.indexWhere((m) => m.id == id);
+    if (i != -1) _messages[i] = _messages[i].copyWith(status: status);
+  }
+
+  Future<void> _retry(ChatMessage message) async {
+    if (_typing) return;
+    setState(() {
+      _setStatus(message.id, ChatStatus.sent);
+      _typing = true;
+    });
+    _scrollToBottom();
+    await _deliver(message);
+  }
+
+  /// Toggle live voice input. Transcribes into the input field; the finalized
+  /// transcript is sent through the same /chat pipeline as a typed message.
+  Future<void> _toggleMic() async {
     if (_listening) {
-      setState(() => _listening = false);
-      _micTimer?.cancel();
+      await SpeechService.instance.stop();
+      if (mounted) setState(() => _listening = false);
       return;
     }
+
+    final ready = await SpeechService.instance.prepare();
+    if (!mounted) return;
+    switch (ready) {
+      case SpeechReadyState.permanentlyDenied:
+        _micPermissionSheet();
+        return;
+      case SpeechReadyState.denied:
+        _snack('Microphone access is needed for voice input.');
+        return;
+      case SpeechReadyState.unavailable:
+        _snack("Voice input isn't available on this device.");
+        return;
+      case SpeechReadyState.ready:
+        break;
+    }
+
     setState(() => _listening = true);
-    _micTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (!mounted) return;
-      setState(() {
-        _listening = false;
-        _controller.text = ChatMock.sampleVoiceInput;
-        _controller.selection = TextSelection.collapsed(
-          offset: _controller.text.length,
-        );
-      });
-    });
+    await SpeechService.instance.start(
+      onResult: (text, isFinal) {
+        if (!mounted) return;
+        setState(() {
+          _controller.text = text;
+          _controller.selection = TextSelection.collapsed(
+            offset: _controller.text.length,
+          );
+        });
+        if (isFinal) {
+          if (mounted) setState(() => _listening = false);
+          final finalText = text.trim();
+          if (finalText.isNotEmpty) _send(finalText);
+        }
+      },
+      onDone: () {
+        if (mounted && _listening) setState(() => _listening = false);
+      },
+      onError: (message) {
+        if (!mounted) return;
+        setState(() => _listening = false);
+        _snack(message);
+      },
+    );
+  }
+
+  Future<void> _micPermissionSheet() async {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.navy,
+          content: Text(
+            'Microphone access is off. Enable it in Settings to use voice.',
+            style: AppTypography.bodySmall.copyWith(color: AppColors.white),
+          ),
+          action: SnackBarAction(
+            label: 'Settings',
+            textColor: AppColors.mint,
+            onPressed: SpeechService.instance.openSettings,
+          ),
+        ),
+      );
   }
 
   void _quickReply(String label) {
@@ -213,7 +303,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 children: [
-                  for (final message in _messages) ChatBubble(message: message),
+                  for (final message in _messages)
+                    ChatBubble(
+                      message: message,
+                      onRetry: message.hasFailed
+                          ? () => _retry(message)
+                          : null,
+                    ),
                   if (_typing) const TypingIndicator(),
                 ],
               ),

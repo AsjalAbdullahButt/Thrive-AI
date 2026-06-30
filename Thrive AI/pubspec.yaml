@@ -53,6 +53,12 @@ dependencies:
   # Returns a Google ID token that the backend verifies against the Web client id.
   google_sign_in: ^7.1.0
 
+  # ── Phase 7: voice input ────────────────────────────────────────────────
+  # On-device live speech-to-text feeding the same /chat pipeline as typed text.
+  speech_to_text: ^7.0.0
+  # Runtime mic-permission UX (request + open-settings on permanent denial).
+  permission_handler: ^11.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,8 @@
-"""Chat: safety-screened, CBT-inspired assistant with crisis guardrail."""
+"""Chat: safety-screened, model-grounded wellness assistant with crisis guardrail.
+
+The Random Forest decides the user's stress *context*; the LLM phrases the
+support. Every turn is screened for crisis content BEFORE the LLM is ever called.
+"""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -9,15 +13,168 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..deps import get_cache, get_guardrail, get_owned_session
-from ..models import ChatInteraction, User
+from ..models import ChatInteraction, PhysiologicalReading, Session, User
 from ..redis_client import CacheClient, stress_ctx_key
-from ..schemas.chat import ChatHistoryItem, ChatRequest, ChatResponse
+from ..schemas.chat import (
+    ChatHistoryItem,
+    ChatRequest,
+    ChatResponse,
+    ChatTurnRequest,
+    ChatTurnResponse,
+)
 from ..security import get_current_user
-from ..services.llm_service import generate_reply
+from ..services.llm_service import generate_grounded_reply, generate_reply
 from ..services.safety_guardrail import CRISIS_RESPONSE, CRISIS_THRESHOLD, SafetyGuardrail
 from ..utils import utcnow
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+async def _resolve_chat_session(
+    db: AsyncSession, user_id: str, session_id: str | None
+) -> Session:
+    """Return a session to attach the chat to — never blocks chat.
+
+    Order: the caller's own session (if valid) -> their most recent open session
+    -> a freshly created one (pre_stress seeded from their latest reading).
+    """
+    if session_id:
+        owned = (
+            await db.execute(select(Session).where(Session.session_id == session_id))
+        ).scalar_one_or_none()
+        if owned is not None and owned.user_id == user_id:
+            return owned
+
+    open_session = (
+        await db.execute(
+            select(Session)
+            .where(Session.user_id == user_id, Session.end_time.is_(None))
+            .order_by(Session.start_time.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if open_session is not None:
+        return open_session
+
+    latest = (
+        await db.execute(
+            select(PhysiologicalReading.estimated_stress)
+            .join(Session, PhysiologicalReading.session_id == Session.session_id)
+            .where(Session.user_id == user_id)
+            .where(PhysiologicalReading.estimated_stress.is_not(None))
+            .order_by(PhysiologicalReading.timestamp.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    session = Session(
+        user_id=user_id,
+        pre_stress=round(float(latest), 2) if latest is not None else 0.0,
+    )
+    db.add(session)
+    await db.commit()
+    await db.refresh(session)
+    return session
+
+
+async def _resolve_stress_state(
+    cache: CacheClient, db: AsyncSession, user_id: str, session_id: str
+) -> tuple[str, float]:
+    """Resolve the user's current stress_state + confidence from the most recent
+    model inference. Cached session context first; else derive from the latest
+    stored reading; else 'unknown' (chat proceeds regardless)."""
+    ctx = await cache.get_json(stress_ctx_key(session_id))
+    if ctx and ctx.get("stress_state"):
+        return str(ctx["stress_state"]), float(ctx.get("confidence") or 0.0)
+
+    row = (
+        await db.execute(
+            select(PhysiologicalReading.estimated_stress)
+            .join(Session, PhysiologicalReading.session_id == Session.session_id)
+            .where(Session.user_id == user_id)
+            .where(PhysiologicalReading.estimated_stress.is_not(None))
+            .order_by(PhysiologicalReading.timestamp.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if row is not None:
+        est = float(row)
+        # Stored readings keep P(stress) only (not the 3-class argmax), so we can
+        # distinguish stressed vs not, but not calm vs amused -> default to calm.
+        if est >= 0.5:
+            return "stressed", round(est, 3)
+        return "calm", round(1.0 - est, 3)
+
+    return "unknown", 0.0
+
+
+@router.post("", response_model=ChatTurnResponse)
+async def chat(
+    body: ChatTurnRequest,
+    current: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    guardrail: SafetyGuardrail = Depends(get_guardrail),
+    cache: CacheClient = Depends(get_cache),
+) -> ChatTurnResponse:
+    """Model-grounded chat turn (master spec Phase 5).
+
+    1) resolve the session (never blocks), 2) resolve the model's stress_state,
+    3) SAFETY-SCREEN FIRST (crisis bypasses the LLM), 4) call the grounded LLM
+    with a graceful fallback, 5) persist the interaction.
+    """
+    session = await _resolve_chat_session(db, current.user_id, body.session_id)
+    stress_state, confidence = await _resolve_stress_state(
+        cache, db, current.user_id, session.session_id
+    )
+    stress_at_time = (
+        Decimal(str(confidence)) if stress_state == "stressed" else None
+    )
+
+    # 1) Screen FIRST. Crisis -> never call the LLM.
+    crisis_conf = guardrail.screen(body.message)
+    if crisis_conf >= CRISIS_THRESHOLD:
+        interaction = ChatInteraction(
+            session_id=session.session_id,
+            timestamp=utcnow(),
+            user_message=body.message,
+            ai_response=CRISIS_RESPONSE,
+            stress_at_time=stress_at_time,
+            safety_flag=True,
+            technique_delivered=None,
+        )
+        db.add(interaction)
+        await db.commit()
+        return ChatTurnResponse(
+            reply=CRISIS_RESPONSE,
+            stress_state=stress_state,
+            confidence=confidence,
+            flagged=True,
+            session_id=session.session_id,
+        )
+
+    # 2) Safe path: model-grounded LLM with templated fallback (never raises).
+    reply, technique = await generate_grounded_reply(
+        body.message, stress_state, confidence
+    )
+
+    # 3) Persist and return.
+    interaction = ChatInteraction(
+        session_id=session.session_id,
+        timestamp=utcnow(),
+        user_message=body.message,
+        ai_response=reply,
+        stress_at_time=stress_at_time,
+        safety_flag=False,
+        technique_delivered=technique,
+    )
+    db.add(interaction)
+    await db.commit()
+    return ChatTurnResponse(
+        reply=reply,
+        stress_state=stress_state,
+        confidence=confidence,
+        flagged=False,
+        session_id=session.session_id,
+    )
 
 
 @router.post("/message", response_model=ChatResponse)

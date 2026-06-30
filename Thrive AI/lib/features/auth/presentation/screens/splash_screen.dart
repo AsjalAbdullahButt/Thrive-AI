@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/auth/auth_session.dart';
@@ -15,6 +17,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
@@ -22,18 +26,24 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   /// Rehydrate any saved session while the branded splash animates, then route
-  /// to the app shell if signed in, otherwise to the landing screen.
+  /// to the app shell if signed in, otherwise to the landing screen. The delay
+  /// uses a cancellable [Timer] (cancelled in [dispose]) so nothing leaks.
   Future<void> _boot() async {
-    final restore = AuthSession.instance.restore();
-    await Future.wait([
-      restore,
-      Future<void>.delayed(const Duration(milliseconds: 2200)),
-    ]);
+    await AuthSession.instance.restore();
     if (!mounted) return;
-    Navigator.pushReplacementNamed(
-      context,
-      AuthSession.instance.isLoggedIn ? AppRoutes.mainShell : AppRoutes.home,
-    );
+    _timer = Timer(const Duration(milliseconds: 2200), () {
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(
+        context,
+        AuthSession.instance.isLoggedIn ? AppRoutes.mainShell : AppRoutes.home,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override

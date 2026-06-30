@@ -46,8 +46,22 @@ def categorize(estimated_stress: float) -> str:
     return "High"
 
 
+def _default_state(label: str) -> str:
+    """Heuristic fallback when a label isn't in the configured state map."""
+    low = label.lower()
+    if "stress" in low:
+        return "stressed"
+    if "amus" in low:
+        return "amused"
+    if "base" in low or "calm" in low or "relax" in low or "neutral" in low:
+        return "calm"
+    return low
+
+
 class MLService:
-    def __init__(self, model_path: str | Path):
+    def __init__(
+        self, model_path: str | Path, state_map: dict[str, str] | None = None
+    ):
         model_path = Path(model_path)
         if not model_path.exists():
             raise FileNotFoundError(f"Model artifact not found: {model_path}")
@@ -96,6 +110,14 @@ class MLService:
             )
         self._stress_pos = self.classes_.index(self.stress_class)
 
+        # Semantic stress_state per raw label (config-overridable). Drives the
+        # chat grounding: {baseline->calm, stress->stressed, amusement->amused}.
+        override = {str(k).lower(): str(v) for k, v in (state_map or {}).items()}
+        self.state_map: dict[str, str] = {
+            label: override.get(label.lower(), _default_state(label))
+            for label in self.label_map.values()
+        }
+
         dt = (time.perf_counter() - t0) * 1000
         logger.info(
             "MLService loaded in %.0f ms | features(order)=%s | classes=%s | "
@@ -142,6 +164,12 @@ class MLService:
         }
         estimated_stress = round(float(proba[self._stress_pos]), 3)
 
+        # Argmax class -> semantic stress_state + confidence (max class prob).
+        top_idx = int(np.argmax(proba))
+        top_label = self.label_map[self.classes_[top_idx]]
+        stress_state = self.state_map.get(top_label, _default_state(top_label))
+        confidence = round(float(proba[top_idx]), 3)
+
         if latency_ms > 1000:  # well under the 5s budget; log if it ever creeps up
             logger.warning("Inference latency %.1f ms", latency_ms)
 
@@ -149,6 +177,8 @@ class MLService:
             "estimated_stress": estimated_stress,
             "stress_category": categorize(estimated_stress),
             "probabilities": probabilities,
+            "stress_state": stress_state,
+            "confidence": confidence,
         }
 
 

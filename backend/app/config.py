@@ -43,6 +43,24 @@ class Settings(BaseSettings):
     # Safety guardrail: "heuristic" (default) or "distilbert" (future slot)
     SAFETY_MODE: str = "heuristic"
 
+    # Map the model's raw class labels -> the semantic stress_state the chat
+    # layer consumes. CONFIRMED against the trained artifact (model.joblib):
+    # label_map = {0: baseline, 1: stress, 2: amusement}. Exposed as config so it
+    # can be corrected without code changes (master spec 7.1).
+    STRESS_STATE_MAP: str = (
+        '{"baseline": "calm", "stress": "stressed", "amusement": "amused"}'
+    )
+
+    @property
+    def stress_state_map(self) -> dict[str, str]:
+        import json
+
+        try:
+            raw = json.loads(self.STRESS_STATE_MAP)
+            return {str(k).lower(): str(v) for k, v in raw.items()}
+        except (ValueError, TypeError):
+            return {"baseline": "calm", "stress": "stressed", "amusement": "amused"}
+
     # CORS (comma-separated origins for the Flutter dev app)
     CORS_ORIGINS: str = "http://localhost,http://127.0.0.1,http://10.0.2.2"
 

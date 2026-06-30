@@ -6,6 +6,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../widgets/signup_step_one.dart';
@@ -33,6 +34,15 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
   String? _gender;
   bool _terms = false;
 
+  // Inline validation state (populated on submit, then live thereafter).
+  bool _submittedStep0 = false;
+  bool _submittedStep1 = false;
+  String? _nameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmError;
+  String? _ageError;
+
   static const _lastStep = 2;
 
   @override
@@ -52,28 +62,37 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  bool _validateCurrentStep() {
-    if (_step == 0) {
-      if (_nameController.text.trim().isEmpty ||
-          _emailController.text.trim().isEmpty) {
-        _snack('Please enter your name and email.');
-        return false;
-      }
-    } else if (_step == 1) {
-      if (_passwordController.text.isEmpty) {
-        _snack('Please choose a password.');
-        return false;
-      }
-      if (_passwordController.text != _confirmController.text) {
-        _snack('Passwords do not match.');
-        return false;
-      }
-    }
-    return true;
+  bool _validateStep0() {
+    setState(() {
+      _nameError = Validators.name(_nameController.text);
+      _emailError = Validators.email(_emailController.text);
+    });
+    return _nameError == null && _emailError == null;
+  }
+
+  bool _validateStep1() {
+    setState(() {
+      _passwordError = Validators.password(_passwordController.text);
+      _confirmError = Validators.confirmPassword(
+        _confirmController.text,
+        _passwordController.text,
+      );
+    });
+    return _passwordError == null && _confirmError == null;
   }
 
   void _next() {
-    if (!_validateCurrentStep()) return;
+    final bool ok;
+    if (_step == 0) {
+      _submittedStep0 = true;
+      ok = _validateStep0();
+    } else if (_step == 1) {
+      _submittedStep1 = true;
+      ok = _validateStep1();
+    } else {
+      ok = true;
+    }
+    if (!ok) return;
     _pageController.nextPage(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
@@ -92,6 +111,8 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
   }
 
   void _createAccount() {
+    setState(() => _ageError = Validators.ageOptional(_ageController.text));
+    if (_ageError != null) return;
     if (!_terms) {
       _snack('Please accept the Terms to continue.');
       return;
@@ -140,17 +161,28 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
                   child: SignupStepOne(
                     nameController: _nameController,
                     emailController: _emailController,
+                    nameError: _nameError,
+                    emailError: _emailError,
+                    onChanged: () {
+                      if (_submittedStep0) _validateStep0();
+                    },
                   ),
                 ),
                 _StepBody(
                   child: SignupStepTwo(
                     passwordController: _passwordController,
                     confirmController: _confirmController,
+                    passwordError: _passwordError,
+                    confirmError: _confirmError,
+                    onChanged: () {
+                      if (_submittedStep1) _validateStep1();
+                    },
                   ),
                 ),
                 _StepBody(
                   child: SignupStepThree(
                     ageController: _ageController,
+                    ageError: _ageError,
                     selectedGender: _gender,
                     onGenderChanged: (g) => setState(() => _gender = g),
                     termsAccepted: _terms,

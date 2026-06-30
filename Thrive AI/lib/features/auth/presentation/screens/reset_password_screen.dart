@@ -5,6 +5,7 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -23,6 +24,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _confirmController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
+  bool _submitted = false;
+  String? _passwordError;
+  String? _confirmError;
 
   @override
   void initState() {
@@ -38,9 +42,24 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  void _onChanged() => setState(() {});
+  void _onChanged() {
+    setState(() {
+      if (_submitted) _validate();
+    });
+  }
+
+  void _validate() {
+    _passwordError = Validators.password(_passwordController.text);
+    _confirmError = Validators.confirmPassword(
+      _confirmController.text,
+      _passwordController.text,
+    );
+  }
 
   void _reset() {
+    _submitted = true;
+    setState(_validate);
+    if (_passwordError != null || _confirmError != null) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.login,
@@ -57,9 +76,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final password = _passwordController.text;
-    final confirm = _confirmController.text;
-    final mismatch = confirm.isNotEmpty && confirm != password;
-    final canReset = password.isNotEmpty && password == confirm;
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -100,6 +116,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       hint: 'Create a password',
                       prefixIcon: LucideIcons.lock,
                       obscureText: _obscurePassword,
+                      autofillHints: const [AutofillHints.newPassword],
+                      errorText: _passwordError,
                       suffix: IconButton(
                         onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword,
@@ -122,6 +140,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       hint: 'Re-enter your password',
                       prefixIcon: LucideIcons.lock,
                       obscureText: _obscureConfirm,
+                      autofillHints: const [AutofillHints.newPassword],
+                      errorText: _confirmError,
                       suffix: IconButton(
                         onPressed: () =>
                             setState(() => _obscureConfirm = !_obscureConfirm),
@@ -134,20 +154,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                       ),
                     ),
-                    if (mismatch) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Passwords do not match',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.danger,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 24),
-                    PrimaryButton(
-                      label: 'Reset Password',
-                      onPressed: canReset ? _reset : null,
-                    ),
+                    PrimaryButton(label: 'Reset Password', onPressed: _reset),
                     SizedBox(height: bottomInset + 24),
                   ],
                 ),

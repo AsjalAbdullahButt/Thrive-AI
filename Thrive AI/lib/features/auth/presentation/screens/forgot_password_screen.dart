@@ -5,6 +5,7 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -19,11 +20,19 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
+  bool _submitted = false;
+  String? _emailError;
 
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
+  }
+
+  void _sendCode() {
+    _submitted = true;
+    setState(() => _emailError = Validators.email(_emailController.text));
+    if (_emailError == null) Navigator.pushNamed(context, AppRoutes.otp);
   }
 
   @override
@@ -69,13 +78,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       hint: 'you@email.com',
                       prefixIcon: LucideIcons.mail,
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      errorText: _emailError,
+                      onChanged: (_) {
+                        if (_submitted) {
+                          setState(
+                            () => _emailError =
+                                Validators.email(_emailController.text),
+                          );
+                        }
+                      },
+                      onSubmitted: (_) => _sendCode(),
                     ),
                     const SizedBox(height: 24),
-                    PrimaryButton(
-                      label: 'Send Code',
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.otp),
-                    ),
+                    PrimaryButton(label: 'Send Code', onPressed: _sendCode),
                     const SizedBox(height: 20),
                     Center(
                       child: GestureDetector(

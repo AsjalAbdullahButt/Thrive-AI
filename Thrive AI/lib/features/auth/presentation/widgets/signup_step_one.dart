@@ -10,10 +10,16 @@ class SignupStepOne extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.emailController,
+    this.nameError,
+    this.emailError,
+    this.onChanged,
   });
 
   final TextEditingController nameController;
   final TextEditingController emailController;
+  final String? nameError;
+  final String? emailError;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +36,9 @@ class SignupStepOne extends StatelessWidget {
           hint: 'Sarah Chen',
           prefixIcon: LucideIcons.user,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          errorText: nameError,
+          onChanged: (_) => onChanged?.call(),
         ),
         const SizedBox(height: 16),
         AppTextField(
@@ -39,6 +48,9 @@ class SignupStepOne extends StatelessWidget {
           prefixIcon: LucideIcons.mail,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          errorText: emailError,
+          onChanged: (_) => onChanged?.call(),
         ),
       ],
     );

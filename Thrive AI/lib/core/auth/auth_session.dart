@@ -27,9 +27,16 @@ class AuthSession extends ChangeNotifier {
   bool get isRestored => _restored;
 
   /// Rehydrate a saved session from secure storage. Safe to call more than once.
+  /// Any storage failure (e.g. keystore unavailable, or no plugin in tests) is
+  /// treated as "logged out" rather than crashing startup.
   Future<void> restore() async {
-    _token = await _storage.readToken();
-    _user = _token == null ? null : await _storage.readUser();
+    try {
+      _token = await _storage.readToken();
+      _user = _token == null ? null : await _storage.readUser();
+    } catch (_) {
+      _token = null;
+      _user = null;
+    }
     _restored = true;
     notifyListeners();
   }

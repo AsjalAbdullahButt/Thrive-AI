@@ -21,6 +21,9 @@ class EstimateResponse(BaseModel):
     estimated_stress: float
     stress_category: str
     probabilities: dict[str, float]
+    # Argmax class -> semantic state ({calm|stressed|amused}) + its probability.
+    stress_state: str
+    confidence: float
 
 
 class ReadingOut(BaseModel):

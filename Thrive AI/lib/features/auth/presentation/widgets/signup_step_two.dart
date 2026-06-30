@@ -12,10 +12,16 @@ class SignupStepTwo extends StatefulWidget {
     super.key,
     required this.passwordController,
     required this.confirmController,
+    this.passwordError,
+    this.confirmError,
+    this.onChanged,
   });
 
   final TextEditingController passwordController;
   final TextEditingController confirmController;
+  final String? passwordError;
+  final String? confirmError;
+  final VoidCallback? onChanged;
 
   @override
   State<SignupStepTwo> createState() => _SignupStepTwoState();
@@ -39,13 +45,15 @@ class _SignupStepTwoState extends State<SignupStepTwo> {
     super.dispose();
   }
 
-  void _onChanged() => setState(() {});
+  // Rebuild for the live strength bar, and let the parent re-run validation.
+  void _onChanged() {
+    setState(() {});
+    widget.onChanged?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
     final password = widget.passwordController.text;
-    final confirm = widget.confirmController.text;
-    final mismatch = confirm.isNotEmpty && confirm != password;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,6 +68,8 @@ class _SignupStepTwoState extends State<SignupStepTwo> {
           hint: 'Create a password',
           prefixIcon: LucideIcons.lock,
           obscureText: _obscurePassword,
+          autofillHints: const [AutofillHints.newPassword],
+          errorText: widget.passwordError,
           suffix: _EyeToggle(
             obscured: _obscurePassword,
             onTap: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -74,18 +84,13 @@ class _SignupStepTwoState extends State<SignupStepTwo> {
           hint: 'Re-enter your password',
           prefixIcon: LucideIcons.lock,
           obscureText: _obscureConfirm,
+          autofillHints: const [AutofillHints.newPassword],
+          errorText: widget.confirmError,
           suffix: _EyeToggle(
             obscured: _obscureConfirm,
             onTap: () => setState(() => _obscureConfirm = !_obscureConfirm),
           ),
         ),
-        if (mismatch) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Passwords do not match',
-            style: AppTypography.caption.copyWith(color: AppColors.danger),
-          ),
-        ],
       ],
     );
   }

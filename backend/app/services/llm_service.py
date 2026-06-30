@@ -90,6 +90,116 @@ def _build_system_prompt(stress_context: dict | None) -> str:
     return NON_CLINICAL_DISCLAIMER + ctx
 
 
+# ── Model-grounded chat (master spec Phase 5) ───────────────────────────────
+# The Random Forest decides the user's stress_state; the LLM phrases the support.
+
+# Tone guidance + a templated fallback technique per stress_state. The fallback
+# is used whenever the LLM key is missing or the call fails — chat never 500s.
+_STATE_GUIDANCE: dict[str, str] = {
+    "calm": (
+        "calm: affirm and reinforce healthy habits, keep it light and encouraging."
+    ),
+    "amused": (
+        "amused/positive arousal: match the positive energy, encourage savoring it."
+    ),
+    "stressed": (
+        "stressed: lead with grounding and validation, offer ONE concrete "
+        "non-clinical technique (e.g. paced breathing), keep replies short and warm."
+    ),
+    "unknown": (
+        "unknown: be supportive and ask a gentle check-in question."
+    ),
+}
+
+_STATE_FALLBACK: dict[str, tuple[str, str | None]] = {
+    "calm": (
+        "You sound steady right now, which is great to hear. Whatever you're doing "
+        "to stay grounded is working — maybe take a moment to notice it so you can "
+        "come back to it later. What's been going well for you today?",
+        None,
+    ),
+    "amused": (
+        "I love that lighter energy! Moments like this are worth savoring — let "
+        "yourself enjoy it fully. What's bringing the good vibes right now?",
+        None,
+    ),
+    "stressed": (
+        "I hear you, and it makes sense to feel this way. Let's steady things with "
+        "one slow round of paced breathing: breathe in for 4, hold for 4, out for 6. "
+        "I'm right here with you — what's weighing on you most right now?",
+        "Paced Breathing",
+    ),
+    "unknown": (
+        "Thanks for reaching out. I'd love to understand how you're doing right now — "
+        "how are you feeling in this moment?",
+        None,
+    ),
+}
+
+
+def _grounded_system_prompt(stress_state: str, confidence: float) -> str:
+    guidance = _STATE_GUIDANCE.get(stress_state, _STATE_GUIDANCE["unknown"])
+    return (
+        "You are Thrive-AI's wellness companion. You provide NON-MEDICAL, "
+        "supportive stress-awareness guidance. You never diagnose, prescribe, or "
+        "claim to treat conditions.\n\n"
+        "The user's current physiological stress state, inferred by our Random "
+        "Forest model from HRV (RMSSD, SDNN, pNN50, HF power) and electrodermal "
+        f"(SCL, SCR) features, is: {stress_state} (model confidence "
+        f"{confidence:.2f}).\n\n"
+        "Adapt your tone and suggestions to this state:\n"
+        f"- {guidance}\n\n"
+        "Stay concise (2-4 sentences), warm, and practical. If the user raises "
+        "self-harm, crisis, or medical emergencies, do not advise — direct them to "
+        "professional help. (Crisis is handled upstream; if reached, still respond "
+        "safely.)"
+    )
+
+
+async def generate_grounded_reply(
+    message: str, stress_state: str, confidence: float
+) -> tuple[str, str | None]:
+    """Return (assistant_text, technique) grounded by the model's stress_state.
+
+    On a missing API key or any provider error, degrade to a warm templated reply
+    keyed off stress_state — the chat endpoint never raises (Policy 4).
+    """
+    state = stress_state if stress_state in _STATE_FALLBACK else "unknown"
+    settings = get_settings()
+    api_key = (settings.ANTHROPIC_API_KEY or "").strip()
+
+    if not api_key:
+        logger.info("No ANTHROPIC_API_KEY — grounded CBT fallback (%s).", state)
+        return _STATE_FALLBACK[state]
+
+    try:
+        from anthropic import AsyncAnthropic
+
+        client = AsyncAnthropic(api_key=api_key)
+        resp = await client.messages.create(
+            model=settings.LLM_MODEL,
+            max_tokens=400,
+            system=_grounded_system_prompt(state, confidence),
+            messages=[{"role": "user", "content": message}],
+        )
+        text = "".join(
+            block.text for block in resp.content if getattr(block, "type", "") == "text"
+        ).strip()
+        if not text:
+            raise ValueError("Empty completion from provider")
+        technique = next(
+            (name for name in CBT_SCRIPTS if name.lower() in text.lower()), None
+        )
+        return text, technique
+    except Exception as e:  # noqa: BLE001 — any provider error -> safe fallback
+        logger.warning(
+            "Grounded LLM call failed (%s: %s) — templated fallback.",
+            type(e).__name__,
+            str(e)[:120],
+        )
+        return _STATE_FALLBACK[state]
+
+
 async def generate_reply(
     message: str, stress_context: dict | None = None
 ) -> tuple[str, str | None]:

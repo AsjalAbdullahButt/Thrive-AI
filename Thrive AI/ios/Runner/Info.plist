@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Thrive AI</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Thrive AI uses your microphone for voice messages to the wellness assistant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Thrive AI transcribes your voice so you can talk to the assistant hands-free.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

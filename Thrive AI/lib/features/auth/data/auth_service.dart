@@ -5,6 +5,7 @@ import '../../../core/auth/auth_user.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../chat/data/chat_repository.dart';
 
 /// Thrown when the user backs out of the Google sign-in sheet. The UI treats
 /// this as a no-op (no error message), distinct from a real failure.
@@ -90,6 +91,7 @@ class GoogleAuthService {
   /// Clear the app session and the Google sign-in state.
   Future<void> signOut() async {
     await AuthSession.instance.signOut();
+    ChatRepository.instance.reset();
     try {
       await _ensureInitialized();
       await _google.signOut();

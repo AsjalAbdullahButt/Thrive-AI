@@ -32,8 +32,11 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # ML model — loaded once; feature order read from the artifact.
-    app.state.ml_service = MLService(settings.model_path_resolved)
+    # ML model — loaded once; feature order read from the artifact. The semantic
+    # stress_state map (label -> calm/stressed/amused) is config-driven.
+    app.state.ml_service = MLService(
+        settings.model_path_resolved, settings.stress_state_map
+    )
 
     # Cache — Redis if reachable, else in-process TTL fallback.
     app.state.cache = CacheClient(settings.REDIS_URL)

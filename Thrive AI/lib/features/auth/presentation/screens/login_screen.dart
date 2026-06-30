@@ -5,6 +5,7 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -22,12 +23,28 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  bool _submitted = false;
+  String? _emailError;
+  String? _passwordError;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _revalidate() {
+    setState(() {
+      _emailError = Validators.email(_emailController.text);
+      _passwordError = Validators.loginPassword(_passwordController.text);
+    });
+  }
+
+  void _signIn() {
+    _submitted = true;
+    _revalidate();
+    if (_emailError == null && _passwordError == null) _enterApp();
   }
 
   void _enterApp() {
@@ -89,6 +106,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: LucideIcons.mail,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      errorText: _emailError,
+                      onChanged: (_) {
+                        if (_submitted) _revalidate();
+                      },
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
@@ -97,6 +119,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       hint: 'Enter your password',
                       prefixIcon: LucideIcons.lock,
                       obscureText: _obscure,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      errorText: _passwordError,
+                      onChanged: (_) {
+                        if (_submitted) _revalidate();
+                      },
+                      onSubmitted: (_) => _signIn(),
                       suffix: IconButton(
                         onPressed: () => setState(() => _obscure = !_obscure),
                         icon: Icon(
@@ -124,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    PrimaryButton(label: 'Sign In', onPressed: _enterApp),
+                    PrimaryButton(label: 'Sign In', onPressed: _signIn),
                     const SizedBox(height: 24),
                     Row(
                       children: [

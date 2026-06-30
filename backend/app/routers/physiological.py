@@ -72,6 +72,8 @@ async def estimate(
             "estimated_stress": result["estimated_stress"],
             "stress_category": result["stress_category"],
             "probabilities": result["probabilities"],
+            "stress_state": result["stress_state"],
+            "confidence": result["confidence"],
             "hr_value": float(reading.hr_value),
             "measured_at": reading.timestamp.isoformat(),
         },

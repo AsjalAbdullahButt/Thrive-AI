@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -15,6 +16,7 @@ class SignupStepThree extends StatelessWidget {
     required this.onGenderChanged,
     required this.termsAccepted,
     required this.onTermsChanged,
+    this.ageError,
   });
 
   final TextEditingController ageController;
@@ -22,6 +24,7 @@ class SignupStepThree extends StatelessWidget {
   final ValueChanged<String> onGenderChanged;
   final bool termsAccepted;
   final ValueChanged<bool> onTermsChanged;
+  final String? ageError;
 
   static const _genders = ['Female', 'Male', 'Non-binary', 'Prefer not to say'];
 
@@ -43,6 +46,11 @@ class SignupStepThree extends StatelessWidget {
           hint: '24',
           prefixIcon: LucideIcons.calendar,
           keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          errorText: ageError,
         ),
         const SizedBox(height: 20),
         Text('GENDER', style: AppTypography.label),

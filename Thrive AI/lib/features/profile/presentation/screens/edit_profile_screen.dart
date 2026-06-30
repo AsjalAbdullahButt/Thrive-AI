@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -22,6 +24,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _email;
   late final TextEditingController _phone;
   late final TextEditingController _age;
+
+  bool _submitted = false;
+  String? _nameError;
+  String? _emailError;
+  String? _phoneError;
+  String? _ageError;
 
   @override
   void initState() {
@@ -42,7 +50,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  void _validate() {
+    _nameError = Validators.name(_name.text);
+    _emailError = Validators.email(_email.text);
+    _phoneError = Validators.phoneOptional(_phone.text);
+    _ageError = Validators.ageOptional(_age.text);
+  }
+
+  void _revalidateIfSubmitted() {
+    if (_submitted) setState(_validate);
+  }
+
   void _save() {
+    _submitted = true;
+    setState(_validate);
+    if (_nameError != null ||
+        _emailError != null ||
+        _phoneError != null ||
+        _ageError != null) {
+      return;
+    }
     Navigator.pop(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -87,6 +114,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       controller: _name,
                       label: 'Full Name',
                       prefixIcon: LucideIcons.user,
+                      autofillHints: const [AutofillHints.name],
+                      errorText: _nameError,
+                      onChanged: (_) => _revalidateIfSubmitted(),
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
@@ -94,6 +124,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       label: 'Email',
                       prefixIcon: LucideIcons.mail,
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      errorText: _emailError,
+                      onChanged: (_) => _revalidateIfSubmitted(),
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
@@ -101,6 +134,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       label: 'Phone',
                       prefixIcon: LucideIcons.phone,
                       keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      errorText: _phoneError,
+                      onChanged: (_) => _revalidateIfSubmitted(),
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
@@ -108,6 +144,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       label: 'Age',
                       prefixIcon: LucideIcons.calendar,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                      errorText: _ageError,
+                      onChanged: (_) => _revalidateIfSubmitted(),
                     ),
                     const SizedBox(height: 28),
                     PrimaryButton(
