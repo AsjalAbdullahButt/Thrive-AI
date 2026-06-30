@@ -1,0 +1,118 @@
+// Verifies the Phase-8 loading / empty / error / data flow for the converted
+// live screens, driving each via an injected fake `load` (no real network).
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/dashboard/data/dashboard_repository.dart';
+import 'package:frontend/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:frontend/features/dashboard/presentation/widgets/quick_log_sheet.dart';
+import 'package:frontend/features/profile/data/profile_repository.dart';
+import 'package:frontend/features/profile/presentation/screens/profile_screen.dart';
+import 'package:frontend/features/vitals/presentation/screens/vitals_screen.dart';
+
+DashboardData _dashboard({required bool hasData}) => DashboardData(
+  hasData: hasData,
+  wellnessScore: hasData ? 78 : null,
+  moodTag: hasData ? 'calm' : null,
+  insight: hasData ? 'Trending down — nice work.' : 'No data yet.',
+  latestVitals: hasData
+      ? LatestVitals(hrValue: 72, hrvRmssd: 42, measuredAt: DateTime(2024))
+      : const LatestVitals(),
+  weeklySeries: const [],
+);
+
+Widget _wrap(Widget child) => MaterialApp(home: child);
+
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  testWidgets('Dashboard shows a spinner while loading', (tester) async {
+    final never = Completer<DashboardData>(); // never completes
+    await tester.pumpWidget(
+      _wrap(DashboardScreen(mood: moodOptions[2], load: () => never.future)),
+    );
+    await tester.pump(); // first frame: still waiting
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('Dashboard renders the data state', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        DashboardScreen(
+          mood: moodOptions[2],
+          load: () async => _dashboard(hasData: true),
+        ),
+      ),
+    );
+    await tester.pump(); // resolve the future
+    await tester.pump();
+    // SectionTitle renders its label in all-caps.
+    expect(find.text('VITAL SIGNS'), findsOneWidget);
+    expect(find.text('No readings yet'), findsNothing);
+  });
+
+  testWidgets('Dashboard renders the empty state on has_data:false', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        DashboardScreen(
+          mood: moodOptions[2],
+          load: () async => _dashboard(hasData: false),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('No readings yet'), findsOneWidget);
+  });
+
+  testWidgets('Dashboard renders error + Retry when the load fails', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        DashboardScreen(
+          mood: moodOptions[2],
+          load: () async => throw const ApiException('Cannot reach server'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Cannot reach server'), findsOneWidget);
+  });
+
+  testWidgets('Vitals shows the empty state when there is no reading', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(VitalsScreen(load: () async => const LatestVitals())),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('No readings yet'), findsOneWidget);
+  });
+
+  testWidgets('Profile renders the live user name', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        ProfileScreen(
+          load: () async => const ProfileData(
+            userId: 'u-1',
+            name: 'Ada Lovelace',
+            email: 'ada@example.com',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+  });
+}

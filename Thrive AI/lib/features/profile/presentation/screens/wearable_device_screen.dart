@@ -9,6 +9,8 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/widgets/wesad_stream_card.dart';
+import '../../../vitals/data/wesad_stream_controller.dart';
 import '../../data/profile_mock.dart';
 import '../../models/wearable_device.dart';
 
@@ -22,6 +24,13 @@ class WearableDeviceScreen extends StatefulWidget {
 
 class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
   WearableDevice _device = ProfileMock.device;
+  final WesadStreamController _stream = WesadStreamController();
+
+  @override
+  void dispose() {
+    _stream.dispose();
+    super.dispose();
+  }
 
   void _snack(String message) {
     ScaffoldMessenger.of(context)
@@ -29,7 +38,13 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _sync() {
+  /// "Sync Now" streams a labelled WESAD replay through the real ML estimate
+  /// endpoint, so readings land in the backend and the dashboard updates.
+  void _sync() => _stream.start();
+
+  Future<void> _stopSync() async {
+    await _stream.stop();
+    if (!mounted) return;
     setState(() => _device = _device.copyWith(lastSync: 'Just now'));
     _snack('Vitals synced');
   }
@@ -142,24 +157,50 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    if (_device.connected) ...[
-                      PrimaryButton(
-                        label: 'Sync Now',
-                        leadingIcon: LucideIcons.refreshCw,
-                        onPressed: _sync,
-                      ),
-                      const SizedBox(height: 12),
-                      OutlineButton(
-                        label: 'Disconnect',
-                        color: AppColors.danger,
-                        onPressed: _toggleConnection,
-                      ),
-                    ] else
-                      PrimaryButton(
-                        label: 'Connect Device',
-                        leadingIcon: LucideIcons.watch,
-                        onPressed: _toggleConnection,
-                      ),
+                    ListenableBuilder(
+                      listenable: _stream,
+                      builder: (context, _) {
+                        if (_stream.streaming || _stream.latest != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              WesadStreamCard(controller: _stream),
+                              const SizedBox(height: 12),
+                              PrimaryButton(
+                                label: _stream.streaming
+                                    ? 'Stop & sync'
+                                    : 'Done',
+                                leadingIcon: LucideIcons.check,
+                                onPressed: _stopSync,
+                              ),
+                            ],
+                          );
+                        }
+                        if (_device.connected) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              PrimaryButton(
+                                label: 'Sync Now',
+                                leadingIcon: LucideIcons.refreshCw,
+                                onPressed: _sync,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlineButton(
+                                label: 'Disconnect',
+                                color: AppColors.danger,
+                                onPressed: _toggleConnection,
+                              ),
+                            ],
+                          );
+                        }
+                        return PrimaryButton(
+                          label: 'Connect Device',
+                          leadingIcon: LucideIcons.watch,
+                          onPressed: _toggleConnection,
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),

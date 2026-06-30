@@ -8,6 +8,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:frontend/core/routing/app_router.dart';
 import 'package:frontend/shared/models/vital_sign.dart';
 
+// Live-data models — injected as fake loaders so screens render their data
+// state in tests without performing any real network call.
+import 'package:frontend/features/dashboard/data/dashboard_repository.dart';
+import 'package:frontend/features/analytics/data/analytics_repository.dart'
+    show AnalyticsData;
+import 'package:frontend/features/profile/data/profile_repository.dart';
+
 import 'package:frontend/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:frontend/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:frontend/features/auth/presentation/screens/login_screen.dart';
@@ -40,6 +47,40 @@ void main() {
   // so passing here gives headroom over the real on-device layout.
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
+  // Fake live payloads injected via each screen's `load` so the data state
+  // renders without any network call (no pending timers in tests).
+  final sampleVitals = LatestVitals(
+    hrValue: 72,
+    hrvRmssd: 42,
+    estimatedStress: 0.3,
+    stressCategory: 'low',
+    measuredAt: DateTime(2024, 1, 7),
+  );
+  final sampleWeek = [
+    for (var i = 0; i < 7; i++)
+      DailyStress(
+        day: DateTime(2024, 1, i + 1),
+        avgStress: 0.3 + i * 0.02,
+        readingCount: 3,
+      ),
+  ];
+  final sampleDashboard = DashboardData(
+    hasData: true,
+    wellnessScore: 78,
+    moodTag: 'calm',
+    insight: 'Your stress is trending down — keep it up.',
+    latestVitals: sampleVitals,
+    weeklySeries: sampleWeek,
+  );
+  const sampleAnalytics = AnalyticsData(weeklySeries: [], sessions: []);
+  final sampleProfile = ProfileData(
+    userId: 'u-1',
+    name: 'Sarah Chen',
+    email: 'sarah.chen@email.com',
+    gender: 'Female',
+    dateOfBirth: DateTime(1995, 5, 5),
+  );
+
   final screens = <String, Widget>{
     'Splash': const SplashScreen(),
     'Home': const HomeScreen(),
@@ -50,18 +91,30 @@ void main() {
     'Reset': const ResetPasswordScreen(),
     'Connect': const ConnectDeviceScreen(),
     'MainShell': const MainShell(),
-    'Dashboard': DashboardScreen(mood: moodOptions[2]),
-    'Vitals': const VitalsScreen(),
+    'Dashboard': DashboardScreen(
+      mood: moodOptions[2],
+      load: () async => sampleDashboard,
+    ),
+    'Vitals': VitalsScreen(load: () async => sampleVitals),
     'Chat': const ChatScreen(moodEmoji: '😌', moodLabel: 'Calm'),
-    'Profile': const ProfileScreen(),
+    'Profile': ProfileScreen(load: () async => sampleProfile),
     'Notifications': const NotificationsScreen(),
-    'VitalDetail-HR': const VitalDetailScreen(type: VitalType.heartRate),
-    'VitalDetail-Sleep': const VitalDetailScreen(type: VitalType.sleep),
-    'VitalDetail-HRV': const VitalDetailScreen(type: VitalType.hrv),
+    'VitalDetail-HR': VitalDetailScreen(
+      type: VitalType.heartRate,
+      load: () async => sampleVitals,
+    ),
+    'VitalDetail-Sleep': VitalDetailScreen(
+      type: VitalType.sleep,
+      load: () async => sampleVitals,
+    ),
+    'VitalDetail-HRV': VitalDetailScreen(
+      type: VitalType.hrv,
+      load: () async => sampleVitals,
+    ),
     'Recommendation': const RecommendationDetailScreen(id: 'rec-stress'),
     'Breathing': const BreathingSessionScreen(),
-    'Analytics': const AnalyticsScreen(),
-    'PersonalDetails': const PersonalDetailsScreen(),
+    'Analytics': AnalyticsScreen(load: () async => sampleAnalytics),
+    'PersonalDetails': PersonalDetailsScreen(load: () async => sampleProfile),
     'EditProfile': const EditProfileScreen(),
     'Settings': const SettingsScreen(),
     'Wearable': const WearableDeviceScreen(),

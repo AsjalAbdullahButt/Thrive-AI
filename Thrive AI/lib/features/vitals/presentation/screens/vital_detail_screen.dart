@@ -69,11 +69,11 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
     final vital = _vital();
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            GradientHeader(
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        children: [
+          GradientHeader(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -219,8 +219,7 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
