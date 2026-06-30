@@ -146,6 +146,18 @@ async def health() -> dict:
     }
 
 
+@app.get("/ready", tags=["meta"])
+async def ready():
+    """Readiness probe: 503 until the ML model is loaded, then 200. We gate
+    traffic on model readiness (vs /health, which is a liveness/status report)."""
+    ml = getattr(app.state, "ml_service", None)
+    if ml is None:
+        return JSONResponse(
+            status_code=503, content={"status": "loading", "model": False}
+        )
+    return {"status": "ready", "model": True}
+
+
 @app.get("/", tags=["meta"])
 async def root() -> dict:
     return {"name": "Thrive-AI API", "docs": "/docs", "health": "/health"}

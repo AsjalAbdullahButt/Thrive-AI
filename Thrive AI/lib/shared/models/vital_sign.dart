@@ -54,6 +54,36 @@ class VitalSign {
   final List<double> series1m;
   final List<double> series3m;
 
+  /// Returns a copy with selected fields overridden. Used to inject live values
+  /// (e.g. HR/HRV from the latest reading) while keeping the mock presentation
+  /// (emoji, title, unit, healthy range) unchanged.
+  VitalSign copyWith({
+    double? value,
+    VitalStatus? status,
+    String? statusLabel,
+    List<VitalReading>? recent,
+    List<double>? series7d,
+    List<double>? series1m,
+    List<double>? series3m,
+  }) {
+    return VitalSign(
+      type: type,
+      emoji: emoji,
+      title: title,
+      value: value ?? this.value,
+      unit: unit,
+      status: status ?? this.status,
+      statusLabel: statusLabel ?? this.statusLabel,
+      normalLow: normalLow,
+      normalHigh: normalHigh,
+      note: note,
+      recent: recent ?? this.recent,
+      series7d: series7d ?? this.series7d,
+      series1m: series1m ?? this.series1m,
+      series3m: series3m ?? this.series3m,
+    );
+  }
+
   /// Formatted value without trailing zeros (72 -> "72", 7.2 -> "7.2").
   String get valueLabel => value == value.roundToDouble()
       ? value.toStringAsFixed(0)

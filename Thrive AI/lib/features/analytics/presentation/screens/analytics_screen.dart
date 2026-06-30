@@ -6,119 +6,205 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/async_loader.dart';
+import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../data/analytics_mock.dart';
+// LIVE: AnalyticsRepository derives trends from /dashboard + /sessions.
+import '../../data/analytics_repository.dart';
+import '../../models/trend_point.dart';
 import '../widgets/metric_summary_card.dart';
 import '../widgets/period_selector.dart';
 import '../widgets/trend_chart.dart';
 
 /// Trends screen — period-switchable wellness chart with metric summaries.
-class AnalyticsScreen extends StatefulWidget {
-  const AnalyticsScreen({super.key});
+/// The 7-day (week) series is driven by the live stress data; month/quarter and
+/// sleep keep their mock series (the backend has no source for them).
+class AnalyticsScreen extends StatelessWidget {
+  const AnalyticsScreen({super.key, this.load});
+
+  /// Injectable loader (defaults to the live repository); overridden in tests.
+  final Future<AnalyticsData> Function()? load;
 
   @override
-  State<AnalyticsScreen> createState() => _AnalyticsScreenState();
+  Widget build(BuildContext context) {
+    final loader = load ?? AnalyticsRepository.instance.fetch;
+    return Scaffold(
+      body: AsyncLoader<AnalyticsData>(
+        load: loader,
+        builder: (context, data) => _AnalyticsContent(data: data),
+      ),
+    );
+  }
 }
 
-class _AnalyticsScreenState extends State<AnalyticsScreen> {
+class _AnalyticsContent extends StatefulWidget {
+  const _AnalyticsContent({required this.data});
+
+  final AnalyticsData data;
+
+  @override
+  State<_AnalyticsContent> createState() => _AnalyticsContentState();
+}
+
+class _AnalyticsContentState extends State<_AnalyticsContent> {
   ChartPeriod _period = ChartPeriod.week;
+
+  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  /// Live week stress points (0-100), only for days that actually have readings.
+  List<TrendPoint> _liveStressWeek() {
+    final pts = <TrendPoint>[];
+    for (final d in widget.data.weeklySeries) {
+      final s = d.avgStress;
+      if (s == null) continue;
+      pts.add(
+        TrendPoint(
+          label: _weekdays[d.day.weekday - 1],
+          value: s.clamp(0.0, 1.0) * 100,
+        ),
+      );
+    }
+    return pts;
+  }
+
+  List<TrendPoint> _stressPoints(ChartPeriod period) {
+    if (period == ChartPeriod.week) {
+      final live = _liveStressWeek();
+      if (live.isNotEmpty) return live;
+    }
+    return AnalyticsMock.stress(period);
+  }
+
+  List<TrendPoint> _wellnessPoints(ChartPeriod period) {
+    if (period == ChartPeriod.week) {
+      final live = _liveStressWeek();
+      if (live.isNotEmpty) {
+        return [
+          for (final p in live)
+            TrendPoint(label: p.label, value: 100 - p.value),
+        ];
+      }
+    }
+    return AnalyticsMock.wellness(period);
+  }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final data = widget.data;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            GradientHeader(
-              child: Row(
-                children: [
-                  GradientHeader.iconButton(
-                    icon: LucideIcons.chevronLeft,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Analytics',
-                      style: AppTypography.title.copyWith(
-                        color: AppColors.white,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
-              child: ResponsiveContent(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: PeriodSelector(
-                        selected: _period,
-                        onChanged: (p) => setState(() => _period = p),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Wellness Trend', style: AppTypography.title),
-                          const SizedBox(height: 18),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 350),
-                            child: TrendChart(
-                              key: ValueKey(_period),
-                              points: AnalyticsMock.wellness(_period),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    const SectionTitle(title: 'Breakdown'),
-                    const SizedBox(height: 12),
-                    MetricSummaryCard(
-                      emoji: '🧠',
-                      label: 'Wellness',
-                      value: '78',
-                      delta: '+6%',
-                      positive: true,
-                      color: AppColors.teal,
-                      points: AnalyticsMock.wellness(_period),
-                    ),
-                    const SizedBox(height: 12),
-                    MetricSummaryCard(
-                      emoji: '🧘',
-                      label: 'Stress',
-                      value: '42',
-                      delta: '-8%',
-                      positive: true,
-                      color: AppColors.warning,
-                      points: AnalyticsMock.stress(_period),
-                    ),
-                    const SizedBox(height: 12),
-                    MetricSummaryCard(
-                      emoji: '🌙',
-                      label: 'Sleep',
-                      value: '7.2h',
-                      delta: '+0.4h',
-                      positive: true,
-                      color: AppColors.slate,
-                      points: AnalyticsMock.sleep(_period),
-                    ),
-                  ],
+    final liveStress = data.avgWeeklyStress; // 0..1 or null
+    final stressValue = liveStress != null
+        ? (liveStress * 100).round().toString()
+        : '42';
+    final wellnessValue = liveStress != null
+        ? (100 - (liveStress * 100).round()).toString()
+        : '78';
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        children: [
+          GradientHeader(
+            child: Row(
+              children: [
+                GradientHeader.iconButton(
+                  icon: LucideIcons.chevronLeft,
+                  onTap: () => Navigator.pop(context),
                 ),
-              ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Analytics',
+                    style: AppTypography.title.copyWith(color: AppColors.white),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
+            child: ResponsiveContent(
+              child: !data.hasData
+                  ? const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: EmptyState(
+                        icon: LucideIcons.chartLine,
+                        title: 'No analytics yet',
+                        message:
+                            'Once you complete a few sessions, your wellness '
+                            'and stress trends will appear here.',
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: PeriodSelector(
+                            selected: _period,
+                            onChanged: (p) => setState(() => _period = p),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Wellness Trend',
+                                style: AppTypography.title,
+                              ),
+                              const SizedBox(height: 18),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 350),
+                                child: TrendChart(
+                                  key: ValueKey(_period),
+                                  points: _wellnessPoints(_period),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        const SectionTitle(title: 'Breakdown'),
+                        const SizedBox(height: 12),
+                        MetricSummaryCard(
+                          emoji: '🧠',
+                          label: 'Wellness',
+                          value: wellnessValue,
+                          delta: '+6%',
+                          positive: true,
+                          color: AppColors.teal,
+                          points: _wellnessPoints(_period),
+                        ),
+                        const SizedBox(height: 12),
+                        MetricSummaryCard(
+                          emoji: '🧘',
+                          label: 'Stress',
+                          value: stressValue,
+                          delta: '-8%',
+                          positive: true,
+                          color: AppColors.warning,
+                          points: _stressPoints(_period),
+                        ),
+                        const SizedBox(height: 12),
+                        MetricSummaryCard(
+                          emoji: '🌙',
+                          label: 'Sleep',
+                          value: '7.2h',
+                          delta: '+0.4h',
+                          positive: true,
+                          color: AppColors.slate,
+                          points: AnalyticsMock.sleep(_period),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

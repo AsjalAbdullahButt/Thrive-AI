@@ -77,6 +77,18 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> patchJson(
+    String path, {
+    Object? data,
+  }) async {
+    try {
+      final res = await _dio.patch(path, data: data);
+      return _asMap(res.data);
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
   Future<Map<String, dynamic>> getJson(
     String path, {
     Map<String, dynamic>? query,

@@ -8,27 +8,65 @@ import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
+import '../../../../shared/widgets/async_loader.dart';
 import '../../../analytics/presentation/widgets/period_selector.dart';
 import '../../data/vitals_mock.dart';
+// LIVE: latest HR/HRV value comes from VitalsRepository; mock provides the
+// trend series, healthy range and recent-readings presentation.
+import '../../data/vitals_repository.dart';
 import '../widgets/simple_line_chart.dart';
 import '../widgets/vital_range_bar.dart';
 
 /// Reusable detail screen for any [VitalType] — heart rate, sleep or HRV.
-class VitalDetailScreen extends StatefulWidget {
-  const VitalDetailScreen({super.key, required this.type});
+class VitalDetailScreen extends StatelessWidget {
+  const VitalDetailScreen({super.key, required this.type, this.load});
 
   final VitalType type;
 
-  @override
-  State<VitalDetailScreen> createState() => _VitalDetailScreenState();
-}
-
-class _VitalDetailScreenState extends State<VitalDetailScreen> {
-  ChartPeriod _period = ChartPeriod.week;
+  /// Injectable loader (defaults to the live repository); overridden in tests.
+  final Future<LatestVitals> Function()? load;
 
   @override
   Widget build(BuildContext context) {
-    final vital = VitalsMock.byType(widget.type);
+    final loader = load ?? VitalsRepository.instance.latest;
+    return Scaffold(
+      body: AsyncLoader<LatestVitals>(
+        load: loader,
+        builder: (context, latest) =>
+            _VitalDetailContent(type: type, latest: latest),
+      ),
+    );
+  }
+}
+
+class _VitalDetailContent extends StatefulWidget {
+  const _VitalDetailContent({required this.type, required this.latest});
+
+  final VitalType type;
+  final LatestVitals latest;
+
+  @override
+  State<_VitalDetailContent> createState() => _VitalDetailContentState();
+}
+
+class _VitalDetailContentState extends State<_VitalDetailContent> {
+  ChartPeriod _period = ChartPeriod.week;
+
+  /// Mock card for the type, with the live latest value injected for HR/HRV.
+  VitalSign _vital() {
+    final base = VitalsMock.byType(widget.type);
+    return switch (widget.type) {
+      VitalType.heartRate when widget.latest.hrValue != null =>
+        base.copyWith(value: widget.latest.hrValue!),
+      VitalType.hrv when widget.latest.hrvRmssd != null =>
+        base.copyWith(value: widget.latest.hrvRmssd!),
+      _ => base,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vital = _vital();
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
