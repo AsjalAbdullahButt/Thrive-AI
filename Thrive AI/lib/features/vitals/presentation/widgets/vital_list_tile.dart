@@ -16,7 +16,12 @@ class VitalListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
+    return Semantics(
+      button: true,
+      label:
+          '${vital.title}: ${vital.valueLabel} ${vital.unit}, ${vital.statusLabel}',
+      excludeSemantics: true,
+      child: AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -79,6 +84,7 @@ class VitalListTile extends StatelessWidget {
             size: 20,
           ),
         ],
+      ),
       ),
     );
   }

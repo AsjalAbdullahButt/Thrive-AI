@@ -21,6 +21,9 @@ class ChatInputBar extends StatelessWidget {
   final VoidCallback onMic;
   final bool isListening;
 
+  /// The backend caps a chat message at 4000 chars; mirror it client-side.
+  static const int maxChars = 4000;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -31,61 +34,112 @@ class ChatInputBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: [
-            _MicButton(isListening: isListening, onTap: onMic),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                style: AppTypography.body.copyWith(color: AppColors.textMain),
-                cursorColor: AppColors.teal,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => onSend(),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: isListening ? 'Listening…' : 'Type a message…',
-                  hintStyle: AppTypography.body.copyWith(
-                    color: AppColors.textLight,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.bodyBg,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: AppRadii.pillRadius,
-                    borderSide: BorderSide.none,
-                  ),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final len = controller.text.characters.length;
+            final over = len > maxChars;
+            final canSend = controller.text.trim().isNotEmpty && !over;
+            void guardedSend() {
+              if (canSend) onSend();
+            }
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: isListening
+                          ? 'Stop voice input'
+                          : 'Start voice input',
+                      child: _MicButton(
+                        isListening: isListening,
+                        onTap: onMic,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        style: AppTypography.body.copyWith(
+                          color: AppColors.textMain,
+                        ),
+                        cursorColor: AppColors.teal,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => guardedSend(),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: isListening
+                              ? 'Listening…'
+                              : 'Type a message…',
+                          hintStyle: AppTypography.body.copyWith(
+                            color: AppColors.textLight,
+                          ),
+                          filled: true,
+                          fillColor: AppColors.bodyBg,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: AppRadii.pillRadius,
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Semantics(
+                      button: true,
+                      enabled: canSend,
+                      label: 'Send message',
+                      child: Opacity(
+                        opacity: canSend ? 1 : 0.5,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: canSend ? guardedSend : null,
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: const BoxDecoration(
+                                gradient: AppGradients.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                LucideIcons.send,
+                                color: AppColors.white,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onSend,
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: const BoxDecoration(
-                    gradient: AppGradients.primary,
-                    shape: BoxShape.circle,
+                if (len > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, right: 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '$len/$maxChars',
+                        style: AppTypography.caption.copyWith(
+                          color: over ? AppColors.danger : AppColors.textLight,
+                        ),
+                      ),
+                    ),
                   ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    LucideIcons.send,
-                    color: AppColors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

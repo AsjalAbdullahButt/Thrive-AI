@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 
 import '../auth/auth_session.dart';
 import '../config/app_config.dart';
 import '../navigation/root_navigator.dart';
 import '../routing/app_routes.dart';
+import '../theme/app_colors.dart';
 import 'api_exception.dart';
 
 /// The single typed HTTP client for the app. Wraps [Dio] with:
@@ -47,7 +49,10 @@ class ApiClient {
           final sentAuth =
               e.requestOptions.headers.containsKey('Authorization');
           if (e.response?.statusCode == 401 && sentAuth) {
-            AuthSession.instance.signOut();
+            // Record a one-shot reason and surface a themed notice instead of a
+            // silent bounce (flaw #13), then redirect to the entry screen.
+            AuthSession.instance.signOut(expired: true);
+            _showSessionExpired();
             rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
               AppRoutes.home,
               (route) => false,
@@ -57,6 +62,53 @@ class ApiClient {
         },
       ),
     );
+
+    // Retry idempotent GETs on transient network errors (flaw #4): max 2
+    // retries with exponential backoff (300ms, 900ms), only on timeouts /
+    // connection errors — never on a server response (4xx/5xx).
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (e, handler) async {
+          final opts = e.requestOptions;
+          const backoff = [
+            Duration(milliseconds: 300),
+            Duration(milliseconds: 900),
+          ];
+          final attempt = (opts.extra['retry_attempt'] as int?) ?? 0;
+          final isGet = opts.method.toUpperCase() == 'GET';
+          final isTransient =
+              e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.sendTimeout ||
+              e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.connectionError;
+          if (isGet && isTransient && attempt < backoff.length) {
+            await Future<void>.delayed(backoff[attempt]);
+            opts.extra['retry_attempt'] = attempt + 1;
+            try {
+              final res = await _dio.fetch<dynamic>(opts);
+              return handler.resolve(res);
+            } on DioException catch (err) {
+              return handler.next(err);
+            }
+          }
+          handler.next(e);
+        },
+      ),
+    );
+  }
+
+  void _showSessionExpired() {
+    final reason = AuthSession.instance.consumeExpiredReason();
+    if (reason == null) return;
+    rootMessengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(reason),
+          backgroundColor: AppColors.navy,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   static final ApiClient instance = ApiClient._();

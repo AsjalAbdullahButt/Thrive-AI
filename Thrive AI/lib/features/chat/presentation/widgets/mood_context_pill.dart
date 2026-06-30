@@ -12,7 +12,10 @@ class MoodContextPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Semantics(
+      label: 'Current mood: feeling $label',
+      excludeSemantics: true,
+      child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.white.withValues(alpha: 0.12),
@@ -31,6 +34,7 @@ class MoodContextPill extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -20,7 +20,11 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
       color: AppColors.white,
       borderRadius: AppRadii.smallRadius,
       clipBehavior: Clip.antiAlias,
@@ -42,6 +46,7 @@ class SocialButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

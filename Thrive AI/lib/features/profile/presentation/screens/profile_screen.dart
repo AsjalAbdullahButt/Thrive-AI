@@ -6,6 +6,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../auth/data/auth_service.dart';
@@ -26,6 +27,14 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _logout(BuildContext context) async {
     final navigator = Navigator.of(context);
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Log out?',
+      message: 'You’ll need to sign in again to access your data.',
+      confirmLabel: 'Log Out',
+      destructive: true,
+    );
+    if (!ok) return;
     await GoogleAuthService.instance.signOut();
     navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }

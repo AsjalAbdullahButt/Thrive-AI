@@ -25,7 +25,12 @@ class OutlineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: AppRadii.pillRadius,
@@ -58,6 +63,7 @@ class OutlineButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

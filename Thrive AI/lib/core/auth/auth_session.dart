@@ -20,11 +20,21 @@ class AuthSession extends ChangeNotifier {
   String? _token;
   AuthUser? _user;
   bool _restored = false;
+  String? _expiredReason;
 
   String? get token => _token;
   AuthUser? get user => _user;
   bool get isLoggedIn => _token != null;
   bool get isRestored => _restored;
+
+  /// One-shot reason set when an expired/revoked token forced a sign-out, so the
+  /// next screen can show a themed notice instead of a silent bounce (flaw #13).
+  /// Reading it via [consumeExpiredReason] clears it.
+  String? consumeExpiredReason() {
+    final reason = _expiredReason;
+    _expiredReason = null;
+    return reason;
+  }
 
   /// Rehydrate a saved session from secure storage. Safe to call more than once.
   /// Any storage failure (e.g. keystore unavailable, or no plugin in tests) is
@@ -49,10 +59,14 @@ class AuthSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clear the session (logout, or a 401 from an expired token).
-  Future<void> signOut() async {
+  /// Clear the session (logout, or a 401 from an expired token). When [expired]
+  /// is true, records a one-shot reason for the next screen to surface.
+  Future<void> signOut({bool expired = false}) async {
     _token = null;
     _user = null;
+    if (expired) {
+      _expiredReason = 'Your session expired — please sign in again.';
+    }
     await _storage.clear();
     notifyListeners();
   }

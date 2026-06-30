@@ -28,7 +28,12 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = onPressed != null && !loading;
-    return Opacity(
+    return Semantics(
+      button: true,
+      enabled: active,
+      label: loading ? 'Loading' : label,
+      excludeSemantics: true,
+      child: Opacity(
       opacity: active ? 1 : 0.6,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -83,6 +88,7 @@ class PrimaryButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

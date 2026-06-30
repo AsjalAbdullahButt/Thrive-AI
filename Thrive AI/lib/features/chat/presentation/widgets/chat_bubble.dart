@@ -37,7 +37,11 @@ class ChatBubble extends StatelessWidget {
               Flexible(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: context.w(0.74)),
-                  child: Opacity(
+                  child: Semantics(
+                    label:
+                        '${isUser ? 'You said' : 'Thrive said'}: ${message.text}',
+                    excludeSemantics: true,
+                    child: Opacity(
                     opacity: failed ? 0.55 : 1,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -64,6 +68,7 @@ class ChatBubble extends StatelessWidget {
                           height: 1.4,
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),

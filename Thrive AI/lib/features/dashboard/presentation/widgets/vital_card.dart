@@ -14,7 +14,11 @@ class VitalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
+    return Semantics(
+      button: true,
+      label: '${vital.title}: ${vital.valueLabel} ${vital.unit}',
+      excludeSemantics: true,
+      child: AppCard(
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       child: Column(
@@ -46,6 +50,7 @@ class VitalCard extends StatelessWidget {
             style: AppTypography.caption.copyWith(color: AppColors.textSub),
           ),
         ],
+      ),
       ),
     );
   }

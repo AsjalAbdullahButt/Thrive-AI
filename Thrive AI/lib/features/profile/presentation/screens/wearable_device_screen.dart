@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -49,8 +50,19 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
     _snack('Vitals synced');
   }
 
-  void _toggleConnection() {
+  Future<void> _toggleConnection() async {
     final nowConnected = !_device.connected;
+    if (!nowConnected) {
+      final ok = await showConfirmDialog(
+        context,
+        title: 'Disconnect device?',
+        message: 'You’ll stop syncing vitals until you reconnect.',
+        confirmLabel: 'Disconnect',
+        destructive: true,
+      );
+      if (!ok) return;
+    }
+    if (!mounted) return;
     setState(() => _device = _device.copyWith(connected: nowConnected));
     _snack(nowConnected ? 'Device connected' : 'Device disconnected');
   }
