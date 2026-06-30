@@ -1,0 +1,171 @@
+import 'package:dio/dio.dart';
+
+import '../auth/auth_session.dart';
+import '../config/app_config.dart';
+import '../navigation/root_navigator.dart';
+import '../routing/app_routes.dart';
+import 'api_exception.dart';
+
+/// The single typed HTTP client for the app. Wraps [Dio] with:
+///  - a base URL from [AppConfig] (override via --dart-define),
+///  - a request interceptor that attaches `Authorization: Bearer <jwt>`,
+///  - an error interceptor that maps failures to [ApiException] and, on a 401
+///    for an authenticated request, clears the session and returns to the entry
+///    screen.
+///
+/// Use the [getJson]/[postJson] helpers — they throw [ApiException] (never a
+/// raw [DioException]) so callers show a clean, on-theme message.
+class ApiClient {
+  ApiClient._() {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: AppConfig.apiBaseUrl,
+        connectTimeout: const Duration(
+          seconds: AppConfig.connectTimeoutSeconds,
+        ),
+        receiveTimeout: const Duration(
+          seconds: AppConfig.receiveTimeoutSeconds,
+        ),
+        contentType: Headers.jsonContentType,
+        responseType: ResponseType.json,
+      ),
+    );
+
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final token = AuthSession.instance.token;
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+        onError: (e, handler) {
+          // Only an authenticated request hitting 401 means the token expired —
+          // log out + bounce to entry. A 401 on login/google (no token sent)
+          // is just bad credentials and must NOT wipe state or redirect.
+          final sentAuth =
+              e.requestOptions.headers.containsKey('Authorization');
+          if (e.response?.statusCode == 401 && sentAuth) {
+            AuthSession.instance.signOut();
+            rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+              AppRoutes.home,
+              (route) => false,
+            );
+          }
+          handler.next(e);
+        },
+      ),
+    );
+  }
+
+  static final ApiClient instance = ApiClient._();
+
+  late final Dio _dio;
+
+  Dio get dio => _dio;
+
+  Future<Map<String, dynamic>> postJson(
+    String path, {
+    Object? data,
+  }) async {
+    try {
+      final res = await _dio.post(path, data: data);
+      return _asMap(res.data);
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    try {
+      final res = await _dio.get(path, queryParameters: query);
+      return _asMap(res.data);
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<List<dynamic>> getList(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    try {
+      final res = await _dio.get(path, queryParameters: query);
+      final data = res.data;
+      return data is List ? data : const [];
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Map<String, dynamic> _asMap(Object? data) =>
+      data is Map<String, dynamic> ? data : <String, dynamic>{};
+
+  /// Translate a [DioException] into a user-safe [ApiException].
+  ApiException _map(DioException e) {
+    final res = e.response;
+    if (res != null) {
+      return ApiException(
+        _messageFromBody(res.data) ?? _statusMessage(res.statusCode),
+        statusCode: res.statusCode,
+      );
+    }
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return const ApiException(
+          'The connection timed out. Please try again.',
+        );
+      case DioExceptionType.connectionError:
+        return const ApiException(
+          'Can’t reach the server. Check your connection and try again.',
+        );
+      case DioExceptionType.cancel:
+        return const ApiException('Request cancelled.');
+      default:
+        return const ApiException('Something went wrong. Please try again.');
+    }
+  }
+
+  /// Pull a readable message out of a FastAPI error body.
+  /// HTTPException -> {"detail": "..."}; validation -> {"detail": [{msg,...}]}.
+  String? _messageFromBody(Object? data) {
+    if (data is Map && data['detail'] != null) {
+      final detail = data['detail'];
+      if (detail is String) return detail;
+      if (detail is List && detail.isNotEmpty) {
+        final first = detail.first;
+        if (first is Map && first['msg'] != null) {
+          return first['msg'].toString().replaceFirst('Value error, ', '');
+        }
+      }
+    }
+    return null;
+  }
+
+  String _statusMessage(int? code) {
+    switch (code) {
+      case 400:
+        return 'That request couldn’t be processed.';
+      case 401:
+        return 'Your session has expired. Please sign in again.';
+      case 403:
+        return 'You don’t have access to that.';
+      case 404:
+        return 'We couldn’t find what you were looking for.';
+      case 409:
+        return 'That already exists.';
+      case 422:
+        return 'Please check the details you entered.';
+      case 429:
+        return 'Too many requests. Please slow down and try again.';
+      default:
+        return 'The server had a problem. Please try again shortly.';
+    }
+  }
+}
