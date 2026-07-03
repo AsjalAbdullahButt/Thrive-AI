@@ -44,9 +44,26 @@ ml/models/*
 !ml/models/*.joblib
 !ml/models/metadata.json
 
-# Environment variables
+# ── Secrets, keys & signing (global safety net — never commit these anywhere) ──
+# Environment files in any directory; keep the committed *.example templates.
 .env
-.env.local
+.env.*
+!.env.example
+!*.env.example
+# Android/iOS app-signing material & Firebase config
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+key.properties
+!key.properties.example
+google-services.json
+GoogleService-Info.plist
+# Generic secret dumps
+secrets.json
+*.secret
+credentials.json
 
 # OS
 .DS_Store

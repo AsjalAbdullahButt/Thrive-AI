@@ -1,120 +1,143 @@
-# 🌿 Thrive-AI
+# 🌿 Thrive AI
 
-Your Intelligent Mental Wellness Companion
+**Your Intelligent Mental Wellness Companion**
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?style=flat-square&logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Final%20Year%20Project-brightgreen?style=flat-square)
+![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-62%20passing-brightgreen?style=flat-square)
 
-> **Thrive-AI** is an AI-powered mental wellness and stress monitoring framework that leverages wearable sensor data and a conversational AI assistant to help users understand, track, and improve their emotional wellbeing — in real time.
+> **Thrive AI** fuses physiological signals from wearable sensors with a conversational AI assistant to help users understand, track, and improve their emotional wellbeing — in real time.
 
 ---
 
-## 🧠 About The Project
+## 🧠 About
 
-Mental health monitoring has historically been reactive — you seek help *after* a crisis. **Thrive-AI** flips this model.
+Mental health monitoring has historically been reactive — you seek help *after* a crisis. **Thrive AI** flips this model.
 
-By fusing **physiological data from wearable sensors** with **natural language interaction through a conversational AI**, Thrive-AI provides a continuous, intelligent, and personalized window into a user's stress and emotional state. The system doesn't just collect data — it *understands* it, surfacing meaningful insights and guided support before problems escalate.
-
-This project was developed as a **Final Year Project** at **FAST-NUCES, Lahore** — representing the intersection of AI/ML, mobile development, and mental health technology.
+A trained **Random Forest** stress classifier turns heart-rate and skin-conductance features into a live stress estimate, a hardened **FastAPI** backend serves it securely, and a polished **Flutter** app surfaces it as dashboards, vitals, insights, and an empathetic chat assistant with a built-in crisis safety guardrail. Everything the app shows is **real model output** — never canned data.
 
 ---
 
 ## ✨ Features
 
-### 📊 Real-Time Stress Monitoring
-
-- Processes physiological signals from wearable sensors (e.g., heart rate, GSR, SpO2)
-- Continuous stress level inference using trained ML models
-- Visual dashboards showing stress trends over time
-
-### 🤖 Conversational AI Assistant
-
-- Empathetic, context-aware chatbot for mental wellness support
-- Personalized responses based on the user's current stress profile
-- Guided breathing, journaling prompts, and coping strategies
-
-### 📱 Mobile-First Experience
-
-- Sleek Flutter mobile app for iOS & Android
-- Intuitive UI with real-time sensor data visualization
-- Seamless onboarding and daily check-in flows
-
-### 🔐 Secure & Private
-
-- User data handled with privacy-first architecture
-- Sensor data processed and stored securely via backend APIs
+- 📊 **Real-time stress monitoring** — physiological readings scored by the ML model, with wellness score, mood tags, and 7-day trend charts.
+- 🤖 **Conversational AI assistant** — context-aware chat grounded in your current stress state (Anthropic LLM with a local CBT fallback, so it always answers).
+- 🛟 **Crisis safety guardrail** — every message is screened (leetspeak-proof normalization) before the LLM; crisis language gets an immediate referral response and an encrypted audit trail.
+- 📱 **Mobile-first experience** — sessions, vitals, analytics, notifications derived from live data, guided breathing, and a clearly-labelled simulated sensor stream (WESAD replay) for demos.
+- 🔐 **Security by default** — JWT + rotating refresh tokens, bcrypt, Fernet-encrypted chat at rest, rate limiting, security headers, and strict startup-safety checks.
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Component | Technology |
+| Layer | Technology |
 | --- | --- |
-| 🧠 ML Framework | Scikit-learn (Random Forest) |
-| 📊 Data Processing | Pandas, NumPy |
-| 📈 Visualization | Matplotlib |
-| 🐍 Language | Python 3.10+ |
-| 📦 Model Serialization | joblib |
-| 📋 Cross-Validation | Scikit-learn (LOSO) |
-| 🗄️ Dataset | WESAD (Wearable Stress & Affect Detection) |
-| 🚀 Backend API | FastAPI · async SQLAlchemy 2.x |
-| 🛢️ Database | **MySQL 8.0+** (async via `aiomysql`) |
-| ⚡ Cache | Redis (optional; degrades to an in-process TTL cache) |
-| 🤖 LLM (chat) | Anthropic (optional; falls back to a local CBT script library) |
-| 📱 Mobile App | Flutter · Dio · `flutter_secure_storage` |
-| 🛡️ Hardening | `slowapi` (rate limiting) · Fernet/`cryptography` (chat encryption at rest) |
-
-> **Database note:** Thrive-AI uses **MySQL 8.0+** (async `aiomysql`) end-to-end — there is no PostgreSQL anywhere in the implementation.
+| 🧠 ML | Scikit-learn Random Forest · LOSO cross-validation · joblib |
+| 🚀 Backend | FastAPI (async) · SQLAlchemy 2.x · Alembic migrations |
+| 🛢️ Database | MySQL 8.0+ (async via `aiomysql`) |
+| ⚡ Cache | Redis (optional — degrades to an in-process TTL cache) |
+| 🤖 LLM | Anthropic API (optional — local CBT script fallback) |
+| 📱 App | Flutter · Dio · `flutter_secure_storage` · Google Sign-In |
+| 🛡️ Hardening | `slowapi` rate limiting · Fernet encryption at rest · security headers |
 
 ---
 
-## 🏗️ Full-Stack Application & Hardening
+## 🚀 Quick Start
 
-Beyond the ML model, Thrive-AI ships a hardened FastAPI backend and a live Flutter app. The data the app shows is **real model output**, not mock data.
+### ✅ Prerequisites
 
-### Backend security & resilience
+| Tool | Version |
+| --- | --- |
+| 🐍 Python | 3.10+ |
+| 📱 Flutter SDK | 3.x (stable) |
+| 🛢️ MySQL | 8.0+ |
+| ⚡ Redis | optional (the app runs fine without it) |
 
-- **Rate limiting** (`slowapi`): per-route throttles keyed by JWT subject (authenticated) or client IP — login `5/min`, register `3/min`, Google `10/min`, chat `20/min`, estimate `60/min`, plus a **per-user daily LLM cost cap** that degrades to the CBT fallback instead of erroring.
-- **Startup safety:** the app refuses to boot with a missing/placeholder/weak `JWT_SECRET`; in `ENV=prod` it also rejects dev CORS origins and **requires** `CHAT_ENCRYPTION_KEY`.
-- **Auth lifecycle:** JWTs carry a `jti`; `POST /auth/logout` adds it to a denylist (revocation). Password policy ≥ 8 chars with a letter and a digit.
-- **Encryption at rest:** chat `user_message` / `ai_response` (and crisis-audit excerpts) are **Fernet-encrypted** transparently via a SQLAlchemy `TypeDecorator` — ciphertext on disk, plaintext only to the authenticated owner.
-- **Crisis guardrail:** every message is **normalized** (de-leetspeak, punctuation stripping, elongation collapse) before screening, so `k1ll` / `k.i.l.l` / `kiiill` all trip. Crisis turns are written to an encrypted `safety_events` audit trail, readable via a key-gated `GET /admin/safety-events` (404 / invisible by default).
-- **Operability:** every response carries an `X-Request-ID` (structured logging, never bodies); `/ready` gates traffic on model load; `/health` reports db/cache/model.
-- **Password reset:** real flow — `forgot-password` → `verify-otp` → `reset-password` (OTP in cache, dev-logged; single-use; signed short-lived reset token; rate-limited).
+### 1️⃣ Clone the repository
 
-### Flutter app — live data
+```bash
+git clone https://github.com/AsjalAbdullahButt/Thrive-AI.git
+cd Thrive-AI
+```
 
-- Feature repositories (`DashboardRepository`, `VitalsRepository`, `SessionRepository`, `ProfileRepository`, `AnalyticsRepository`, `EstimateRepository`) call the live backend; screens render **loading / empty / error** states with pull-to-refresh.
-- **Honest sensor demo:** "Connect" / "Sync Now" streams a curated, clearly-labelled **WESAD replay** (`assets/wesad_replay.csv`, baseline + stress + amusement) through `POST /physiological/estimate`, so the dashboard, vitals and chat stress-context reflect genuine Random-Forest output. The UI labels it *"Simulated sensor stream (WESAD replay)"*.
-- **Resilience & a11y:** offline banner (`connectivity_plus`), idempotent-GET retry with backoff, session-expiry snackbar, `Semantics` labels, a live 4000-char chat counter, and confirmation dialogs on destructive actions.
+### 2️⃣ Set up the backend
 
-### Dependency hygiene
+**a. Create a virtual environment and install dependencies**
 
-- Backend Python dependencies are version-bounded in `backend/requirements.txt` and audited in CI with `pip-audit` (report-only).
-- Flutter dependencies use caret constraints in `Thrive AI/pubspec.yaml`; run `flutter pub outdated` periodically (from `Thrive AI/`) to review available upgrades before releases.
+```bash
+cd backend
+python -m venv .venv
 
-See **[DEFENSE_NOTES.md](DEFENSE_NOTES.md)**, **[VALIDATION_REPORT.md](VALIDATION_REPORT.md)**, **[backend/MIGRATIONS.md](backend/MIGRATIONS.md)**, and the end-to-end script **[scripts/smoke_e2e.md](scripts/smoke_e2e.md)**.
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
 
----
+pip install -r requirements.txt
+```
 
-## 🚀 Installation & Setup
+**b. Create the MySQL database**
 
-### Prerequisites
+```sql
+CREATE DATABASE thrive_ai CHARACTER SET utf8mb4;
+CREATE USER 'thrive_user'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON thrive_ai.* TO 'thrive_user'@'localhost';
+```
 
-Make sure you have the following installed:
+**c. Configure the environment**
 
-- 🐍 **Python 3.10+**
-- 📦 **pip** (package manager)
+```bash
+# still inside backend/
+cp .env.example .env
+```
 
----
+Open `.env` and set:
 
-### 📱 Run the Flutter app
+- `DATABASE_URL` — your MySQL credentials (URL-encode special characters, e.g. `@` → `%40`).
+- `JWT_SECRET` — generate one:
 
-The app lives in `Thrive AI/` — Dart package **`thrive_ai`**, Android
-application id **`com.thriveai.app`**, display name **Thrive AI** on every
-platform. Configuration is injected at build time with `--dart-define`:
+  ```bash
+  python -c "import secrets; print(secrets.token_hex(32))"
+  ```
+
+- `CHAT_ENCRYPTION_KEY` *(recommended)* — generate one:
+
+  ```bash
+  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+  ```
+
+Everything else (Redis, Anthropic key, admin key) is **optional** — the app degrades gracefully without them.
+
+**d. Create the schema and start the server**
+
+```bash
+python scripts/init_db.py        # quick dev path (idempotent)
+# or, the versioned-migrations path:
+alembic upgrade head
+
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+**e. Verify it's up** 🩺
+
+```bash
+curl http://localhost:8000/health
+# → {"status":"ok","database":"ok","cache":{...},"model":{"ok":true,...}}
+```
+
+> 🧠 The backend loads the trained model bundle from `ml/models/model.joblib` (path configurable via `MODEL_PATH`). If you need to retrain it, see [Retraining the model](#-retraining-the-model-optional).
+
+### 3️⃣ Enable Google Sign-In (one-time)
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials**, create an **OAuth client ID → Web application** and copy its Client ID.
+2. Create a second **OAuth client ID → Android** with:
+   - Package name: **`com.thriveai.app`**
+   - SHA-1 from your keystore: `cd "Thrive AI/android" && ./gradlew signingReport` (use the *debug* variant SHA-1 for development, the *release* one for signed builds).
+3. Put the **Web** client ID in `backend/.env` as `GOOGLE_WEB_CLIENT_ID` — the same value is passed to the app in the next step.
+
+### 4️⃣ Run the Flutter app
 
 ```bash
 cd "Thrive AI"
@@ -124,150 +147,88 @@ flutter run \
   --dart-define=GOOGLE_WEB_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
 ```
 
-- `API_BASE_URL` — the backend base URL (`10.0.2.2` reaches the host from the
-  Android emulator; use your machine's LAN IP for a physical device).
-- `GOOGLE_WEB_CLIENT_ID` — the **Web** OAuth client id (see
-  [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md)). ⚠️ After the package rename,
-  the **Android** OAuth client must be (re-)created for `com.thriveai.app` +
-  your signing SHA-1 — clients registered for the old `com.example.frontend`
-  id will not work. Release builds sign from `android/key.properties`
-  (see `android/key.properties.example`).
+- 🌐 `API_BASE_URL` — `10.0.2.2` reaches your machine from the Android emulator; use your LAN IP for a physical device.
+- 🔑 `GOOGLE_WEB_CLIENT_ID` — the **Web** OAuth client ID from step 3.
+- 📦 Release builds sign automatically from `android/key.properties` (see `android/key.properties.example`).
 
----
+### 5️⃣ Verify end-to-end (optional but satisfying ✅)
 
-### 🎯 Project Structure
+With the backend running:
 
-```text
-Thrive-AI/
-├── ml/
-│   ├── train.py              # Main training pipeline (LOSO CV + Random Forest)
-│   ├── models/               # Trained models
-│   │   ├── rf_model.joblib   # Random Forest classifier
-│   │   ├── scaler.joblib     # Feature scaler
-│   │   └── metadata.json     # Training metadata & results
-│   ├── plots/                # Evaluation visualizations
-│   │   ├── confusion_matrix.png
-│   │   ├── feature_importance.png
-│   │   └── per_subject_accuracy.png
-│   ├── reports/              # Evaluation reports
-│   │   └── evaluation_report.txt
-│   └── notebooks/            # Jupyter notebooks (exploratory analysis)
-├── data/
-│   ├── raw/
-│   │   └── wesad_raw/
-│   │       └── WESAD.csv     # Dataset (WESAD: Wearable Stress & Affect Detection)
-│   ├── processed/            # Preprocessed data
-│   └── features/             # Feature engineering outputs
-├── requirements.txt          # Python dependencies
-└── README.md
+```bash
+cd backend
+python scripts/smoke.py
+# → 16/16 checks: register → login → token refresh → reading → dashboard → chat → logout
 ```
 
 ---
 
-### 🔧 ML Setup (Train Stress Detection Model)
+## ⚡ App Performance
 
-**1. Clone the repository**
+Engineered so the app feels instant and stays cheap to run:
 
-```bash
-git clone https://github.com/AsjalAbdullahButt/Thrive-AI.git
-cd Thrive-AI
-```
-
-**2. Create and activate a virtual environment**
-
-```bash
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-```
-
-**3. Install dependencies**
-
-```bash
-pip install -r requirements.txt
-```
-
-**4. Train the stress detection model**
-
-The training pipeline uses Leave-One-Subject-Out (LOSO) cross-validation with a Random Forest classifier:
-
-```bash
-python ml/train.py
-```
-
-This will:
-
-- ✅ Load and clean the WESAD.csv dataset
-- ✅ Run LOSO cross-validation across 15 subjects
-- ✅ Train a Random Forest model on all data
-- ✅ Generate evaluation plots (confusion matrix, feature importance, per-subject accuracy)
-- ✅ Save model artifacts to `ml/models/`
-- ✅ Generate evaluation report to `ml/reports/evaluation_report.txt`
-
-**Output:**
-
-```text
-18:40:18 | INFO | Cleaning data: removing duplicate headers...
-18:40:18 | INFO | Dataset: 2895 rows | 15 subjects | label counts: {0: 1542, 1: 740, 2: 613}
-18:40:22 | INFO | LOSO SUMMARY
-18:40:22 | INFO |   Mean Accuracy : 0.649 ± 0.142
-18:40:22 | INFO |   Mean Macro F1 : 0.587 ± 0.177
-18:40:23 | INFO | All done. Check ml/models/, ml/plots/, ml/reports/
-```
+- 🔁 **Request de-duplication + TTL caching** — identical concurrent GETs share one network call, and hot endpoints (`/dashboard`, sessions, vitals, profile) are served from a 20-second client cache that is invalidated the moment you submit new data. Duplicate dashboard fetches: eliminated.
+- 🗜️ **GZip compression** — responses over 1 KB are compressed server-side.
+- 🔄 **Silent token refresh** — expired access tokens are renewed in the background with rotating 30-day refresh tokens; users are never bounced to the login screen mid-task (a shared in-flight future prevents refresh stampedes).
+- 📶 **Resilient networking** — idempotent GETs retry with exponential backoff, an offline banner appears when connectivity drops, and a local JWT-expiry pre-check avoids doomed round-trips.
+- ⚙️ **Fully async backend** — FastAPI + async SQLAlchemy + optional Redis; per-route rate limits (login 5/min, chat 20/min, estimate 60/min …) and a 1 MB body cap keep it stable under abuse.
+- 🧪 **Proven by tests** — **41** Flutter tests (rendering, live-data states, replay stream, cache/dedupe), **21** backend tests (auth, rotation, rate limits, encryption, guardrail, ownership), and a **16-check** end-to-end smoke script — all green.
 
 ---
 
 ## 📊 Model Performance
 
-### Leave-One-Subject-Out Cross-Validation Results
+Evaluated with **Leave-One-Subject-Out (LOSO) cross-validation** — the model is always tested on a person it has never seen, the honest setting for physiological ML:
 
-- **Mean Accuracy:** 64.9% ± 14.2%
-- **Mean Macro F1:** 58.7% ± 17.7%
-- **Best Performers:** S16 (91.6%), S15 (82.7%), S9 (84.0%)
+| Metric | Score |
+| --- | --- |
+| 🎯 Mean Accuracy | **64.9% ± 14.2%** |
+| ⚖️ Mean Macro F1 | **58.7% ± 17.7%** |
+| 🏆 Best subjects | S16 (91.6%) · S9 (84.0%) · S15 (82.7%) |
 
-### Top Features (by importance)
+**Top predictive features:**
 
-1. `mean_scl` - Skin conductance level (30.7%)
-2. `mean_hr` - Heart rate (17.4%)
-3. `hf_power` - High frequency power (11.6%)
-4. `sdnn` - RR interval std deviation (10.7%)
+1. 🖐️ `mean_scl` — skin conductance level (**30.7%**)
+2. ❤️ `mean_hr` — heart rate (**17.4%**)
+3. 📈 `hf_power` — HRV high-frequency power (**11.6%**)
+4. 📉 `sdnn` — RR-interval standard deviation (**10.7%**)
+
+The deployed bundle (`ml/models/model.joblib`) is self-describing — model, scaler, and feature contract travel together, and the backend exposes the contract at `GET /physiological/feature-contract` so client and model can never drift apart.
 
 ---
-## 📁 Load and Use the Trained Model
 
-```python
-import joblib
-import numpy as np
+## 🧬 Dataset: WESAD
 
-# Load model and scaler
-model = joblib.load('ml/models/rf_model.joblib')
-scaler = joblib.load('ml/models/scaler.joblib')
+The model is trained on **WESAD (Wearable Stress and Affect Detection)** — the standard public benchmark for wearable stress research, collected with chest- and wrist-worn sensors (ECG, EDA, respiration, temperature) under controlled baseline / stress / amusement conditions.
 
-# Example: predict stress level from 10 features
-features = np.array([[75.13, 351.02, 234.37, 0.69, 0.0, 0.007, 0.0, 0.41, 4.0, 0.16]])
-features_scaled = scaler.transform(features)
-prediction = model.predict(features_scaled)  # Returns 0 (Low), 1 (Moderate), or 2 (High)
+- 📥 **Where to get it:** freely available from the [official WESAD page (University of Siegen)](https://ubicomp.eti.uni-siegen.de/home/datasets/icmi18/).
+- 📊 **What we use:** 2,895 windowed samples · 15 subjects · 10 physiological features · 3 affect labels (baseline / stress / amusement).
 
-# Get prediction probabilities
-probabilities = model.predict_proba(features_scaled)
+> 📖 **Citation:** Schmidt, P., Reiss, A., Dürichen, R., Marberger, C., & Van Laerhoven, K. (2018). *Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection.* ICMI 2018. [doi:10.1145/3242969.3242985](https://doi.org/10.1145/3242969.3242985)
+
+---
+
+## 🔁 Retraining the model (optional)
+
+The trained bundle ships with the project — retraining is only needed if you change features or data. Place the WESAD feature CSV at `data/raw/wesad_raw/WESAD.csv`, then:
+
+```bash
+python ml/train.py
 ```
 
+This cleans the data, runs LOSO cross-validation across all 15 subjects, trains the final Random Forest, and writes the artifacts, evaluation plots (confusion matrix, feature importance, per-subject accuracy), and a full report to `ml/`.
+
 ---
 
-## 🔍 Dataset: WESAD
+## 🔐 Security Highlights
 
-### Citation
+- 🔑 JWT access tokens + **rotating refresh tokens** (single-use, server-side revocation via `jti` denylist).
+- 🧂 Passwords stored as salted **bcrypt** hashes; password reset via single-use OTP with enumeration-safe responses.
+- 🔒 Chat messages and crisis-audit excerpts are **Fernet-encrypted at rest**.
+- 🛡️ Security headers on every response (HSTS in prod), `Cache-Control: no-store` on auth, Android cleartext traffic blocked in release builds.
+- 🚦 Startup-safety validators: the server **refuses to boot** with a weak `JWT_SECRET` or unsafe production config.
+- 🤖 CI (GitHub Actions) runs the full backend + Flutter test suites, dependency audits (`pip-audit`), and a gitleaks secrets scan on every push.
 
-Schmidt, P., Reiss, A., Dürichen, R., Marberger, C., & Van Laerhoven, K. (2018).
-*Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection*.
-ICMI 2018. [https://doi.org/10.1145/3242969.3242985](https://doi.org/10.1145/3242969.3242985)
+---
 
-### Dataset Details
-
-- 10 physiological features derived from wearable sensors
-- 2,895 samples from 15 subjects
-- 3 stress labels: Low (0), Moderate (1), High (2)
+Made with 💚 to make mental wellness proactive, not reactive.

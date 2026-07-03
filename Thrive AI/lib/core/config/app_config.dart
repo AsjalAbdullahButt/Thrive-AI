@@ -13,7 +13,7 @@ abstract final class AppConfig {
   static const int connectTimeoutSeconds = 15;
   static const int receiveTimeoutSeconds = 45;
 
-  /// Google **Web** OAuth client ID (see GOOGLE_OAUTH_SETUP.md). Passed to
+  /// Google **Web** OAuth client ID (see README → "Enable Google Sign-In"). Passed to
   /// google_sign_in as `serverClientId` so the returned ID token's audience is
   /// this id — which the backend verifies against. Empty => Google sign-in is
   /// treated as not configured (a clean, themed error, never a crash).
