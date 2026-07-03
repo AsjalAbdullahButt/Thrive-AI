@@ -29,7 +29,9 @@ Flutter app.
 
 ## 3. Android OAuth client (binds the app + signing key)
 **Create credentials → OAuth client ID → Android**
-- Package name: **`com.example.frontend`** (the live package id — unchanged this run).
+- Package name: **`com.thriveai.app`** (renamed from `com.example.frontend` in
+  the Phase-1 app-identity pass — any Android OAuth client created for the old
+  package id must be re-created for `com.thriveai.app`).
 - SHA-1: get it for the keystore you run with. For the debug/demo build:
   ```bash
   cd "Thrive AI/android"
@@ -41,8 +43,9 @@ Flutter app.
   this client exists for the package + SHA-1, and the app passes the **Web** client
   id as `serverClientId`.
 
-> If you later change the package id or sign with a release key, add a matching
-> Android client (new package id / release SHA-1).
+> For a **release** build signed with `android/key.properties`, add another
+> Android client with `com.thriveai.app` + the **release** keystore's SHA-1
+> (`./gradlew signingReport`, Variant: release).
 
 ## 4. (Optional) iOS OAuth client
 Only if you build for iOS: create an **iOS** client for the bundle id, then add the

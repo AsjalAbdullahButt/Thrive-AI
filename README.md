@@ -90,6 +90,11 @@ Beyond the ML model, Thrive-AI ships a hardened FastAPI backend and a live Flutt
 - **Honest sensor demo:** "Connect" / "Sync Now" streams a curated, clearly-labelled **WESAD replay** (`assets/wesad_replay.csv`, baseline + stress + amusement) through `POST /physiological/estimate`, so the dashboard, vitals and chat stress-context reflect genuine Random-Forest output. The UI labels it *"Simulated sensor stream (WESAD replay)"*.
 - **Resilience & a11y:** offline banner (`connectivity_plus`), idempotent-GET retry with backoff, session-expiry snackbar, `Semantics` labels, a live 4000-char chat counter, and confirmation dialogs on destructive actions.
 
+### Dependency hygiene
+
+- Backend Python dependencies are version-bounded in `backend/requirements.txt` and audited in CI with `pip-audit` (report-only).
+- Flutter dependencies use caret constraints in `Thrive AI/pubspec.yaml`; run `flutter pub outdated` periodically (from `Thrive AI/`) to review available upgrades before releases.
+
 See **[DEFENSE_NOTES.md](DEFENSE_NOTES.md)**, **[VALIDATION_REPORT.md](VALIDATION_REPORT.md)**, **[backend/MIGRATIONS.md](backend/MIGRATIONS.md)**, and the end-to-end script **[scripts/smoke_e2e.md](scripts/smoke_e2e.md)**.
 
 ---
@@ -102,6 +107,31 @@ Make sure you have the following installed:
 
 - 🐍 **Python 3.10+**
 - 📦 **pip** (package manager)
+
+---
+
+### 📱 Run the Flutter app
+
+The app lives in `Thrive AI/` — Dart package **`thrive_ai`**, Android
+application id **`com.thriveai.app`**, display name **Thrive AI** on every
+platform. Configuration is injected at build time with `--dart-define`:
+
+```bash
+cd "Thrive AI"
+flutter pub get
+flutter run \
+  --dart-define=API_BASE_URL=http://10.0.2.2:8000 \
+  --dart-define=GOOGLE_WEB_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
+```
+
+- `API_BASE_URL` — the backend base URL (`10.0.2.2` reaches the host from the
+  Android emulator; use your machine's LAN IP for a physical device).
+- `GOOGLE_WEB_CLIENT_ID` — the **Web** OAuth client id (see
+  [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md)). ⚠️ After the package rename,
+  the **Android** OAuth client must be (re-)created for `com.thriveai.app` +
+  your signing SHA-1 — clients registered for the old `com.example.frontend`
+  id will not work. Release builds sign from `android/key.properties`
+  (see `android/key.properties.example`).
 
 ---
 
