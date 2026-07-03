@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
+from starlette.middleware.gzip import GZipMiddleware
 
 from .config import get_settings
 from .database import engine
@@ -68,6 +69,9 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
+# Compress larger JSON payloads (dashboard/readings lists) — Phase 4.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
 # CORS is driven entirely by CORS_ORIGINS. The localhost/emulator regex is
 # enabled ONLY in dev; in prod we require explicit origins (no regex).
 _cors_kwargs = dict(
@@ -102,6 +106,47 @@ async def request_context(request: Request, call_next):
         elapsed_ms,
         request_id,
     )
+    return response
+
+
+# Largest legitimate request body is a chat turn (~2k chars); 1 MB is generous
+# headroom while still bounding memory abuse (Phase 4).
+_MAX_BODY_BYTES = 1_000_000
+
+
+@app.middleware("http")
+async def body_size_limit(request: Request, call_next):
+    """Reject oversized request bodies with 413 before they are read."""
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > _MAX_BODY_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body too large."},
+                )
+        except ValueError:
+            return JSONResponse(
+                status_code=400,
+                content={"detail": "Invalid Content-Length header."},
+            )
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Baseline security headers on every response (Phase 4). HSTS only in
+    prod, where TLS terminates at the proxy; auth responses are never cached."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith("/auth/"):
+        response.headers["Cache-Control"] = "no-store"
+    if settings.ENV == "prod":
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=63072000; includeSubDomains"
+        )
     return response
 
 

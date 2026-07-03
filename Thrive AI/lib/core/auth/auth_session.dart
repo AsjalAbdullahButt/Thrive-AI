@@ -18,11 +18,13 @@ class AuthSession extends ChangeNotifier {
   final TokenStorage _storage;
 
   String? _token;
+  String? _refreshToken;
   AuthUser? _user;
   bool _restored = false;
   String? _expiredReason;
 
   String? get token => _token;
+  String? get refreshToken => _refreshToken;
   AuthUser? get user => _user;
   bool get isLoggedIn => _token != null;
   bool get isRestored => _restored;
@@ -42,9 +44,11 @@ class AuthSession extends ChangeNotifier {
   Future<void> restore() async {
     try {
       _token = await _storage.readToken();
+      _refreshToken = _token == null ? null : await _storage.readRefreshToken();
       _user = _token == null ? null : await _storage.readUser();
     } catch (_) {
       _token = null;
+      _refreshToken = null;
       _user = null;
     }
     _restored = true;
@@ -52,17 +56,34 @@ class AuthSession extends ChangeNotifier {
   }
 
   /// Persist a newly issued session and notify listeners.
-  Future<void> signIn({required String token, required AuthUser user}) async {
+  Future<void> signIn({
+    required String token,
+    required AuthUser user,
+    String? refreshToken,
+  }) async {
     _token = token;
+    _refreshToken = refreshToken;
     _user = user;
-    await _storage.writeSession(token, user);
+    await _storage.writeSession(token, user, refreshToken: refreshToken);
     notifyListeners();
+  }
+
+  /// Swap in a rotated access+refresh pair after a silent /auth/refresh.
+  /// Same user, so listeners are NOT notified (no UI change).
+  Future<void> updateTokens({
+    required String token,
+    required String refreshToken,
+  }) async {
+    _token = token;
+    _refreshToken = refreshToken;
+    await _storage.writeTokens(token, refreshToken);
   }
 
   /// Clear the session (logout, or a 401 from an expired token). When [expired]
   /// is true, records a one-shot reason for the next screen to surface.
   Future<void> signOut({bool expired = false}) async {
     _token = null;
+    _refreshToken = null;
     _user = null;
     if (expired) {
       _expiredReason = 'Your session expired — please sign in again.';

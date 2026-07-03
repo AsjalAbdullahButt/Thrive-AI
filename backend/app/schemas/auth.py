@@ -50,6 +50,8 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+    # Optional so pre-refresh-token clients keep working (Phase 4).
+    refresh_token: str | None = None
 
 
 class GoogleAuthRequest(BaseModel):
@@ -71,6 +73,26 @@ class GoogleAuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: GoogleUser
+    # Optional so pre-refresh-token clients keep working (Phase 4).
+    refresh_token: str | None = None
+
+
+# ── Refresh-token rotation (Phase 4) ────────────────────────────────────────
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=10)
+
+
+class RefreshResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+
+class LogoutRequest(BaseModel):
+    """Optional body for /auth/logout so the client can revoke its refresh
+    token alongside the access token."""
+
+    refresh_token: str | None = None
 
 
 # ── Password reset (Phase 11) ───────────────────────────────────────────────

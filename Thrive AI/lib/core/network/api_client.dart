@@ -40,46 +40,67 @@ class ApiClient {
 
     _dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (options, handler) {
-          final token = AuthSession.instance.token;
+        onRequest: (options, handler) async {
+          // The /auth/refresh call itself must bypass token handling, or an
+          // expired access token would block its own renewal.
+          if (options.extra['is_refresh'] == true) {
+            return handler.next(options);
+          }
+          var token = AuthSession.instance.token;
           if (token != null && token.isNotEmpty) {
             // Expiry pre-check: if the stored JWT is already past its `exp`,
-            // don't waste a doomed round-trip — trigger the existing
-            // session-expiry flow immediately and fail this request as a 401.
+            // don't waste a doomed round-trip — try ONE silent refresh; if
+            // that fails, trigger the existing session-expiry flow and fail
+            // this request as a 401.
             if (_isTokenExpired(token)) {
-              AuthSession.instance.signOut(expired: true);
-              _showSessionExpired();
-              rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-                AppRoutes.home,
-                (route) => false,
-              );
-              return handler.reject(
-                DioException(
-                  requestOptions: options,
-                  response: Response(requestOptions: options, statusCode: 401),
-                  type: DioExceptionType.badResponse,
-                ),
-              );
+              final refreshed = await _tryRefresh();
+              if (!refreshed) {
+                _expireSession();
+                return handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    response:
+                        Response(requestOptions: options, statusCode: 401),
+                    type: DioExceptionType.badResponse,
+                  ),
+                );
+              }
+              token = AuthSession.instance.token;
             }
             options.headers['Authorization'] = 'Bearer $token';
           }
           handler.next(options);
         },
-        onError: (e, handler) {
+        onError: (e, handler) async {
           // Only an authenticated request hitting 401 means the token expired —
           // log out + bounce to entry. A 401 on login/google (no token sent)
           // is just bad credentials and must NOT wipe state or redirect.
           final sentAuth =
               e.requestOptions.headers.containsKey('Authorization');
-          if (e.response?.statusCode == 401 && sentAuth) {
+          final isRefreshCall = e.requestOptions.extra['is_refresh'] == true;
+          final alreadyRetried = e.requestOptions.extra['auth_retry'] == true;
+          if (e.response?.statusCode == 401 &&
+              sentAuth &&
+              !isRefreshCall &&
+              !alreadyRetried) {
+            // Before the sign-out path: attempt ONE silent refresh and replay
+            // the original request with the new access token (Phase 4).
+            final refreshed = await _tryRefresh();
+            if (refreshed) {
+              final opts = e.requestOptions;
+              opts.extra['auth_retry'] = true; // one replay only
+              opts.headers['Authorization'] =
+                  'Bearer ${AuthSession.instance.token}';
+              try {
+                final res = await _dio.fetch<dynamic>(opts);
+                return handler.resolve(res);
+              } on DioException catch (err) {
+                return handler.next(err);
+              }
+            }
             // Record a one-shot reason and surface a themed notice instead of a
             // silent bounce (flaw #13), then redirect to the entry screen.
-            AuthSession.instance.signOut(expired: true);
-            _showSessionExpired();
-            rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-              AppRoutes.home,
-              (route) => false,
-            );
+            _expireSession();
           }
           handler.next(e);
         },
@@ -117,6 +138,53 @@ class ApiClient {
           handler.next(e);
         },
       ),
+    );
+  }
+
+  /// Shared in-flight refresh: concurrent 401s/expiries await the same future
+  /// so a burst of failing requests triggers exactly one /auth/refresh call.
+  Future<bool>? _refreshInflight;
+
+  Future<bool> _tryRefresh() {
+    final inflight = _refreshInflight;
+    if (inflight != null) return inflight;
+    final future = _doRefresh().whenComplete(() => _refreshInflight = null);
+    _refreshInflight = future;
+    return future;
+  }
+
+  Future<bool> _doRefresh() async {
+    final refresh = AuthSession.instance.refreshToken;
+    if (refresh == null || refresh.isEmpty) return false;
+    try {
+      final res = await _dio.post(
+        '/auth/refresh',
+        data: {'refresh_token': refresh},
+        options: Options(extra: {'is_refresh': true}),
+      );
+      final data = res.data;
+      if (data is! Map) return false;
+      final access = (data['access_token'] ?? '').toString();
+      final newRefresh = (data['refresh_token'] ?? '').toString();
+      if (access.isEmpty || newRefresh.isEmpty) return false;
+      await AuthSession.instance.updateTokens(
+        token: access,
+        refreshToken: newRefresh,
+      );
+      return true;
+    } catch (_) {
+      return false; // fall through to the existing expiry flow
+    }
+  }
+
+  /// The existing session-expiry flow: clear state, themed notice, back to
+  /// the entry screen.
+  void _expireSession() {
+    AuthSession.instance.signOut(expired: true);
+    _showSessionExpired();
+    rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.home,
+      (route) => false,
     );
   }
 

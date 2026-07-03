@@ -78,18 +78,34 @@ class GoogleAuthService {
     );
 
     final accessToken = (data['access_token'] ?? '').toString();
+    final refreshToken = (data['refresh_token'] ?? '').toString();
     final userJson = data['user'];
     if (accessToken.isEmpty || userJson is! Map<String, dynamic>) {
       throw const ApiException('Sign-in response was invalid. Please try again.');
     }
 
     final user = AuthUser.fromJson(userJson);
-    await AuthSession.instance.signIn(token: accessToken, user: user);
+    await AuthSession.instance.signIn(
+      token: accessToken,
+      user: user,
+      refreshToken: refreshToken.isEmpty ? null : refreshToken,
+    );
     return user;
   }
 
   /// Clear the app session and the Google sign-in state.
   Future<void> signOut() async {
+    // Best-effort server-side revocation of both tokens before clearing local
+    // state; a network failure must never block signing out on-device.
+    try {
+      final refresh = AuthSession.instance.refreshToken;
+      await ApiClient.instance.postJson(
+        '/auth/logout',
+        data: {if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh},
+      );
+    } catch (_) {
+      // Ignore — tokens expire on their own; local sign-out proceeds.
+    }
     await AuthSession.instance.signOut();
     ChatRepository.instance.reset();
     try {

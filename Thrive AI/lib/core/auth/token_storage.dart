@@ -13,14 +13,30 @@ class TokenStorage {
   final FlutterSecureStorage _storage;
 
   static const _kToken = 'thrive_access_token';
+  static const _kRefresh = 'thrive_refresh_token';
   static const _kUser = 'thrive_user';
 
-  Future<void> writeSession(String token, AuthUser user) async {
+  Future<void> writeSession(
+    String token,
+    AuthUser user, {
+    String? refreshToken,
+  }) async {
     await _storage.write(key: _kToken, value: token);
     await _storage.write(key: _kUser, value: jsonEncode(user.toJson()));
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _storage.write(key: _kRefresh, value: refreshToken);
+    }
+  }
+
+  /// Persist a rotated access+refresh pair without touching the cached user.
+  Future<void> writeTokens(String token, String refreshToken) async {
+    await _storage.write(key: _kToken, value: token);
+    await _storage.write(key: _kRefresh, value: refreshToken);
   }
 
   Future<String?> readToken() => _storage.read(key: _kToken);
+
+  Future<String?> readRefreshToken() => _storage.read(key: _kRefresh);
 
   Future<AuthUser?> readUser() async {
     final raw = await _storage.read(key: _kUser);
@@ -34,6 +50,7 @@ class TokenStorage {
 
   Future<void> clear() async {
     await _storage.delete(key: _kToken);
+    await _storage.delete(key: _kRefresh);
     await _storage.delete(key: _kUser);
   }
 }

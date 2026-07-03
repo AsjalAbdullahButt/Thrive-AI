@@ -1,7 +1,7 @@
 import '../../../core/network/api_client.dart';
 
 /// The authenticated user's real account fields. Mirrors the backend `UserOut`.
-/// (Avatar/static UI bits stay in the existing profile model/mock.)
+/// (Avatar/static UI bits stay in `ProfileStatic` — intentional local content.)
 class ProfileData {
   const ProfileData({
     required this.userId,

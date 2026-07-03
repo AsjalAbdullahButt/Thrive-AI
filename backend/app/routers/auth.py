@@ -16,6 +16,7 @@ from ..rate_limit import (
     FORGOT_LIMIT,
     GOOGLE_LIMIT,
     LOGIN_LIMIT,
+    REFRESH_LIMIT,
     REGISTER_LIMIT,
     RESET_LIMIT,
     VERIFY_OTP_LIMIT,
@@ -28,6 +29,9 @@ from ..schemas.auth import (
     GoogleAuthRequest,
     GoogleAuthResponse,
     GoogleUser,
+    LogoutRequest,
+    RefreshRequest,
+    RefreshResponse,
     ResetPasswordRequest,
     Token,
     UserCreate,
@@ -38,12 +42,15 @@ from ..schemas.auth import (
 )
 from ..security import (
     create_access_token,
+    create_refresh_token,
     create_reset_token,
+    decode_refresh_claims,
     decode_reset_token,
     get_bearer_token,
     get_current_user,
     hash_password,
     revoke_token,
+    revoked_key,
     verify_password,
 )
 from ..utils import utcnow
@@ -108,6 +115,7 @@ async def login(
     await db.refresh(user)
     return Token(
         access_token=create_access_token(user.user_id),
+        refresh_token=create_refresh_token(user.user_id),
         user=UserOut.model_validate(user),
     )
 
@@ -190,6 +198,7 @@ async def google_auth(
 
     return GoogleAuthResponse(
         access_token=create_access_token(user.user_id),
+        refresh_token=create_refresh_token(user.user_id),
         user=GoogleUser(
             id=user.user_id, email=user.email, name=user.name, picture=picture
         ),
@@ -203,14 +212,56 @@ async def me(current: User = Depends(get_current_user)) -> User:
 
 @router.post("/logout")
 async def logout(
+    body: LogoutRequest | None = None,
     current: User = Depends(get_current_user),
     token: str = Depends(get_bearer_token),
     cache: CacheClient = Depends(get_cache),
 ) -> dict:
     """Revoke the caller's token by adding its jti to the denylist (TTL =
-    remaining token lifetime). Subsequent requests with it return 401."""
+    remaining token lifetime). Subsequent requests with it return 401.
+    When the optional body carries the refresh token, revoke that too."""
     await revoke_token(token, cache)
+    if body is not None and body.refresh_token:
+        await revoke_token(body.refresh_token, cache)
     return {"detail": "Signed out."}
+
+
+@router.post("/refresh", response_model=RefreshResponse)
+@limiter.limit(REFRESH_LIMIT)
+async def refresh(
+    request: Request,
+    body: RefreshRequest,
+    db: AsyncSession = Depends(get_db),
+    cache: CacheClient = Depends(get_cache),
+) -> RefreshResponse:
+    """Rotate a valid refresh token: verify type + not revoked, revoke its jti,
+    and issue a fresh access+refresh pair (Phase 4)."""
+    claims = decode_refresh_claims(body.refresh_token)
+
+    jti = claims.get("jti")
+    if jti and await cache.get_json(revoked_key(jti)) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This session has been signed out. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user = (
+        await db.execute(select(User).where(User.user_id == claims["sub"]))
+    ).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Rotation: the old refresh token is single-use.
+    await revoke_token(body.refresh_token, cache)
+    return RefreshResponse(
+        access_token=create_access_token(user.user_id),
+        refresh_token=create_refresh_token(user.user_id),
+    )
 
 
 # ── Password reset (Phase 11) ───────────────────────────────────────────────

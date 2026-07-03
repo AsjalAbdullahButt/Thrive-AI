@@ -36,6 +36,8 @@ ESTIMATE_LIMIT = "60/minute"
 FORGOT_LIMIT = "3/minute"
 VERIFY_OTP_LIMIT = "10/minute"
 RESET_LIMIT = "5/minute"
+# Refresh-token rotation (Phase 4).
+REFRESH_LIMIT = "10/minute"
 
 
 def _safe_subject(token: str) -> str | None:
@@ -62,7 +64,41 @@ def rate_limit_key(request: Request) -> str:
     return get_remote_address(request)
 
 
-limiter = Limiter(key_func=rate_limit_key)
+def _limiter_storage_uri() -> str | None:
+    """Use Redis-backed limit storage when REDIS_URL is reachable at import,
+    so limits hold across workers. Otherwise stay in-memory (per-process) and
+    warn — graceful degradation, limit values unchanged (Phase 4)."""
+    url = (get_settings().REDIS_URL or "").strip()
+    if url:
+        try:
+            import redis
+
+            client = redis.Redis.from_url(
+                url, socket_connect_timeout=1, socket_timeout=1
+            )
+            client.ping()
+            client.close()
+            logger.info("Rate limiting backed by Redis at %s", url)
+            return url
+        except Exception as e:  # noqa: BLE001 — any failure => in-memory
+            logger.warning(
+                "Redis unreachable for rate limiting (%s) — limits are "
+                "per-process (in-memory).",
+                str(e)[:120],
+            )
+    else:
+        logger.warning(
+            "REDIS_URL not set — rate limits are per-process (in-memory)."
+        )
+    return None
+
+
+_storage_uri = _limiter_storage_uri()
+limiter = (
+    Limiter(key_func=rate_limit_key, storage_uri=_storage_uri)
+    if _storage_uri
+    else Limiter(key_func=rate_limit_key)
+)
 
 
 def rate_limit_exceeded_handler(

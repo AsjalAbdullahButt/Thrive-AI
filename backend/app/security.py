@@ -57,6 +57,43 @@ def create_access_token(subject: str) -> str:
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
 
 
+_REFRESH_TYPE = "refresh"
+REFRESH_TOKEN_EXPIRE_DAYS = 30
+
+
+def create_refresh_token(subject: str) -> str:
+    """Long-lived token exchangeable (only) at /auth/refresh for a new pair.
+    Distinguished from access tokens by the `type` claim; carries its own jti so
+    it can be revoked/rotated through the existing denylist."""
+    now = utcnow()
+    payload = {
+        "sub": subject,
+        "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        "iat": now,
+        "type": _REFRESH_TYPE,
+        "jti": uuid.uuid4().hex,
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
+
+
+def decode_refresh_claims(token: str) -> dict:
+    """Return the validated claims of a refresh token, else raise 401."""
+    bad = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired refresh token. Please sign in again.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(
+            token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
+        )
+    except JWTError:
+        raise bad
+    if payload.get("type") != _REFRESH_TYPE or not payload.get("sub"):
+        raise bad
+    return payload
+
+
 def _decode_claims(token: str) -> dict:
     """Return the validated claims of a token, else raise 401."""
     credentials_exc = HTTPException(
@@ -71,6 +108,9 @@ def _decode_claims(token: str) -> dict:
     except JWTError:
         raise credentials_exc
     if not payload.get("sub"):
+        raise credentials_exc
+    # Refresh and single-purpose (reset) tokens are NOT session credentials.
+    if payload.get("type") == _REFRESH_TYPE or payload.get("purpose"):
         raise credentials_exc
     return payload
 
