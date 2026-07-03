@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:frontend/core/auth/auth_session.dart';
-import 'package:frontend/features/chat/presentation/widgets/chat_input_bar.dart';
-import 'package:frontend/shared/widgets/confirm_dialog.dart';
+import 'package:thrive_ai/core/auth/auth_session.dart';
+import 'package:thrive_ai/features/chat/presentation/widgets/chat_input_bar.dart';
+import 'package:thrive_ai/shared/widgets/confirm_dialog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

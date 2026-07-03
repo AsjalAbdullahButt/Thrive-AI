@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:frontend/core/network/api_exception.dart';
-import 'package:frontend/features/dashboard/data/dashboard_repository.dart';
-import 'package:frontend/features/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:frontend/features/dashboard/presentation/widgets/quick_log_sheet.dart';
-import 'package:frontend/features/profile/data/profile_repository.dart';
-import 'package:frontend/features/profile/presentation/screens/profile_screen.dart';
-import 'package:frontend/features/vitals/presentation/screens/vitals_screen.dart';
+import 'package:thrive_ai/core/network/api_exception.dart';
+import 'package:thrive_ai/features/dashboard/data/dashboard_repository.dart';
+import 'package:thrive_ai/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:thrive_ai/features/dashboard/presentation/widgets/quick_log_sheet.dart';
+import 'package:thrive_ai/features/profile/data/profile_repository.dart';
+import 'package:thrive_ai/features/profile/presentation/screens/profile_screen.dart';
+import 'package:thrive_ai/features/vitals/presentation/screens/vitals_screen.dart';
 
 DashboardData _dashboard({required bool hasData}) => DashboardData(
   hasData: hasData,

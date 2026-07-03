@@ -1,7 +1,7 @@
 // Verifies the bundled WESAD replay asset parses into model-ready feature
 // windows whose keys match the contract the app submits.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/features/vitals/data/wesad_replay_source.dart';
+import 'package:thrive_ai/features/vitals/data/wesad_replay_source.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

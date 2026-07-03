@@ -1,0 +1,6 @@
+# Copy to android/key.properties and fill in real values.
+# key.properties and *.jks are gitignored — never commit them.
+storeFile=../upload-keystore.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME

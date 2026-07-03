@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -38,6 +40,24 @@ class ApiClient {
         onRequest: (options, handler) {
           final token = AuthSession.instance.token;
           if (token != null && token.isNotEmpty) {
+            // Expiry pre-check: if the stored JWT is already past its `exp`,
+            // don't waste a doomed round-trip — trigger the existing
+            // session-expiry flow immediately and fail this request as a 401.
+            if (_isTokenExpired(token)) {
+              AuthSession.instance.signOut(expired: true);
+              _showSessionExpired();
+              rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+                AppRoutes.home,
+                (route) => false,
+              );
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 401),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
             options.headers['Authorization'] = 'Bearer $token';
           }
           handler.next(options);
