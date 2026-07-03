@@ -86,6 +86,11 @@ class EstimateRepository {
         'features': features,
       },
     );
+    // A new reading changes the dashboard aggregates and this session's
+    // readings list — drop their cached copies.
+    ApiClient.instance
+      ..invalidate('/dashboard')
+      ..invalidate('/physiological/sessions/$sessionId/readings');
     return EstimateResult.fromJson(data);
   }
 

@@ -12,7 +12,7 @@ import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/wesad_stream_card.dart';
 import '../../../vitals/data/wesad_stream_controller.dart';
-import '../../data/profile_mock.dart';
+import '../../data/profile_static.dart';
 import '../../models/wearable_device.dart';
 
 /// Wearable status with mock sync / disconnect / reconnect actions.
@@ -24,7 +24,7 @@ class WearableDeviceScreen extends StatefulWidget {
 }
 
 class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
-  WearableDevice _device = ProfileMock.device;
+  WearableDevice _device = ProfileStatic.device;
   final WesadStreamController _stream = WesadStreamController();
 
   @override

@@ -87,7 +87,7 @@ class DashboardRepository {
   static final DashboardRepository instance = DashboardRepository._();
 
   Future<DashboardData> fetch() async {
-    final data = await ApiClient.instance.getJson('/dashboard');
+    final data = await ApiClient.instance.getJsonCached('/dashboard');
     return DashboardData.fromJson(data);
   }
 }

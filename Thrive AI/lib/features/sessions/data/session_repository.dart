@@ -93,11 +93,14 @@ class SessionRepository {
         'mood_tag': ?moodTag,
       },
     );
+    ApiClient.instance
+      ..invalidate('/sessions')
+      ..invalidate('/dashboard');
     return SessionData.fromJson(data);
   }
 
   Future<List<SessionData>> list({int limit = 20, int offset = 0}) async {
-    final rows = await ApiClient.instance.getList(
+    final rows = await ApiClient.instance.getListCached(
       '/sessions',
       query: {'limit': limit, 'offset': offset},
     );
@@ -117,6 +120,9 @@ class SessionRepository {
       '/sessions/$sessionId/end',
       data: {'pss_post_score': ?pssPostScore},
     );
+    ApiClient.instance
+      ..invalidate('/sessions')
+      ..invalidate('/dashboard');
     return SessionDetail.fromJson(data);
   }
 }

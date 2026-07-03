@@ -49,7 +49,7 @@ class VitalsRepository {
   static final VitalsRepository instance = VitalsRepository._();
 
   Future<List<Reading>> readingsForSession(String sessionId) async {
-    final rows = await ApiClient.instance.getList(
+    final rows = await ApiClient.instance.getListCached(
       '/physiological/sessions/$sessionId/readings',
     );
     return rows
@@ -60,7 +60,7 @@ class VitalsRepository {
 
   /// The latest physiological reading as exposed by `GET /dashboard`.
   Future<LatestVitals> latest() async {
-    final data = await ApiClient.instance.getJson('/dashboard');
+    final data = await ApiClient.instance.getJsonCached('/dashboard');
     return LatestVitals.fromJson(
       (data['latest_vitals'] as Map?)?.cast<String, dynamic>() ?? const {},
     );

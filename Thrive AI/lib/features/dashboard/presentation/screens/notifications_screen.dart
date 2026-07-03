@@ -7,14 +7,19 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/gradient_header.dart';
-import '../../data/notifications_mock.dart';
+import '../../data/notifications_source.dart';
 import '../../models/notification_item.dart';
 
-/// Notifications list, reachable from the dashboard bell. Tapping an item marks
-/// it read and opens its recommendation when actionable.
+/// Notifications list, reachable from the dashboard bell. Items are derived
+/// client-side from live data (see [NotificationsSource]). Tapping an item
+/// marks it read and opens its recommendation when actionable.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key, this.load});
+
+  /// Injectable loader (defaults to the live source); overridden in tests.
+  final Future<List<NotificationItem>> Function()? load;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -36,12 +41,38 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = NotificationsMock.all;
+    final loader = widget.load ?? NotificationsSource.instance.load;
+    return Scaffold(
+      body: AsyncLoader<List<NotificationItem>>(
+        load: loader,
+        builder: (context, items) => _NotificationsBody(
+          items: items,
+          read: _read,
+          onTap: _onTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationsBody extends StatelessWidget {
+  const _NotificationsBody({
+    required this.items,
+    required this.read,
+    required this.onTap,
+  });
+
+  final List<NotificationItem> items;
+  final Set<String> read;
+  final void Function(NotificationItem) onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
           children: [
             GradientHeader(
               child: Row(
@@ -74,8 +105,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           for (var i = 0; i < items.length; i++) ...[
                             _NotificationTile(
                               item: items[i],
-                              read: _read.contains(items[i].id),
-                              onTap: () => _onTap(items[i]),
+                              read: read.contains(items[i].id),
+                              onTap: () => onTap(items[i]),
                             ),
                             if (i < items.length - 1)
                               const SizedBox(height: 12),
@@ -85,7 +116,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             ),
           ],
-        ),
       ),
     );
   }

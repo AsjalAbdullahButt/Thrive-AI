@@ -1,8 +1,12 @@
 import '../../../shared/models/recommendation.dart';
 
-/// Hardcoded wellness recommendations referenced by the dashboard insight,
-/// notifications and the chat assistant.
-abstract final class RecommendationsMock {
+/// Intentional local content — NOT fake API data. These are static, clinically
+/// generic wellness tips (breathing, sleep, mindfulness) referenced by the
+/// dashboard insight card, derived notifications and the chat assistant. The
+/// *live*, model-grounded insight text comes from `GET /dashboard` (built by
+/// `backend/app/services/insights.py`) and is rendered on the dashboard card
+/// that deep-links into these tips.
+abstract final class RecommendationsStatic {
   static const Recommendation stress = Recommendation(
     id: 'rec-stress',
     emoji: '😌',

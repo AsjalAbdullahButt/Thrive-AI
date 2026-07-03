@@ -21,6 +21,9 @@ import 'api_exception.dart';
 /// raw [DioException]) so callers show a clean, on-theme message.
 class ApiClient {
   ApiClient._() {
+    // Cached GETs are per-account data: drop them on any auth change
+    // (sign-in, sign-out, expiry) so a new session never sees stale rows.
+    AuthSession.instance.addListener(_clearCache);
     _dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.apiBaseUrl,
@@ -136,6 +139,89 @@ class ApiClient {
   late final Dio _dio;
 
   Dio get dio => _dio;
+
+  /// In-flight GET de-duplication: identical concurrent GETs share one Future.
+  final Map<String, Future<Object?>> _inflight = {};
+
+  /// Short-TTL response cache for read-only GETs (key: path + sorted query).
+  final Map<String, (DateTime, Object?)> _cache = {};
+
+  String _cacheKey(String path, Map<String, dynamic>? query) {
+    if (query == null || query.isEmpty) return path;
+    final entries = query.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return '$path?${entries.map((e) => '${e.key}=${e.value}').join('&')}';
+  }
+
+  /// Core cached-GET: dedupe identical in-flight requests and serve responses
+  /// younger than [ttl] from the cache. [fetch] performs the real request.
+  Future<T> _cachedGet<T>(
+    String path,
+    Map<String, dynamic>? query,
+    Duration ttl,
+    Future<T> Function() fetch,
+  ) async {
+    final key = _cacheKey(path, query);
+    final cached = _cache[key];
+    if (cached != null && DateTime.now().difference(cached.$1) < ttl) {
+      return cached.$2 as T;
+    }
+    final pending = _inflight[key];
+    if (pending != null) return (await pending) as T;
+    final future = () async {
+      try {
+        final data = await fetch();
+        _cache[key] = (DateTime.now(), data);
+        return data as Object?;
+      } finally {
+        _inflight.remove(key);
+      }
+    }();
+    _inflight[key] = future;
+    return (await future) as T;
+  }
+
+  /// GET returning a JSON object, de-duplicated and cached for [ttl].
+  Future<Map<String, dynamic>> getJsonCached(
+    String path, {
+    Map<String, dynamic>? query,
+    Duration ttl = const Duration(seconds: 20),
+  }) =>
+      _cachedGet(path, query, ttl, () => getJson(path, query: query));
+
+  /// GET returning a JSON list, de-duplicated and cached for [ttl].
+  Future<List<dynamic>> getListCached(
+    String path, {
+    Map<String, dynamic>? query,
+    Duration ttl = const Duration(seconds: 20),
+  }) =>
+      _cachedGet(path, query, ttl, () => getList(path, query: query));
+
+  /// Drop cached responses for [path] (all query variants). Call after a
+  /// mutation that affects data served from that path.
+  void invalidate(String path) {
+    _cache.removeWhere((key, _) => key == path || key.startsWith('$path?'));
+  }
+
+  void _clearCache() => _cache.clear();
+
+  /// True when the JWT's `exp` claim is already in the past. Decoded locally —
+  /// no network. Malformed tokens are treated as NOT expired so the server
+  /// stays the source of truth for anything unexpected.
+  bool _isTokenExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload = json.decode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final exp = payload is Map ? payload['exp'] : null;
+      if (exp is! num) return false;
+      return DateTime.now().millisecondsSinceEpoch ~/ 1000 >= exp;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<Map<String, dynamic>> postJson(
     String path, {

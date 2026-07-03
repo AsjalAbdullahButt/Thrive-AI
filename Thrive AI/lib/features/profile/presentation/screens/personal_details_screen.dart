@@ -9,7 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/section_title.dart';
-import '../../data/profile_mock.dart';
+import '../../data/profile_static.dart';
 // LIVE: real user fields come from ProfileRepository (/auth/me).
 import '../../data/profile_repository.dart';
 import '../widgets/info_row.dart';
@@ -17,7 +17,8 @@ import '../widgets/profile_header.dart';
 import '../widgets/wellness_ring.dart';
 
 /// Read-only personal details. Email / Gender / Age come from the live user;
-/// fields with no backend source (phone, blood type, height, weight) stay mock.
+/// fields with no backend source (phone, blood type, height, weight) show
+/// static placeholders from [ProfileStatic] until the backend models them.
 class PersonalDetailsScreen extends StatelessWidget {
   const PersonalDetailsScreen({super.key, this.load});
 
@@ -54,15 +55,14 @@ class _DetailsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mock = ProfileMock.user;
-    final device = ProfileMock.device;
+    final device = ProfileStatic.device;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    final name = profile.name.isNotEmpty ? profile.name : mock.name;
-    final email = profile.email.isNotEmpty ? profile.email : mock.email;
+    final name = profile.name;
+    final email = profile.email;
     final gender = (profile.gender != null && profile.gender!.isNotEmpty)
         ? profile.gender!
-        : mock.gender;
+        : '—';
     final age = _ageFrom(profile.dateOfBirth);
 
     return SingleChildScrollView(
@@ -70,7 +70,7 @@ class _DetailsBody extends StatelessWidget {
       child: Column(
         children: [
           ProfileHeader(
-            emoji: mock.emoji,
+            emoji: ProfileStatic.avatarEmoji,
             name: name,
             subtitle: email,
             onBack: () => Navigator.pop(context),
@@ -96,13 +96,13 @@ class _DetailsBody extends StatelessWidget {
                         const Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Phone',
-                          value: mock.phone,
+                          value: ProfileStatic.phone,
                           icon: LucideIcons.phone,
                         ),
                         const Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Age',
-                          value: age != null ? '$age' : '${mock.age}',
+                          value: age != null ? '$age' : '—',
                           icon: LucideIcons.calendar,
                         ),
                         const Divider(height: 1, color: AppColors.border),
@@ -114,19 +114,19 @@ class _DetailsBody extends StatelessWidget {
                         const Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Blood Type',
-                          value: mock.bloodType,
+                          value: ProfileStatic.bloodType,
                           icon: LucideIcons.droplet,
                         ),
                         const Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Height',
-                          value: mock.height,
+                          value: ProfileStatic.height,
                           icon: LucideIcons.ruler,
                         ),
                         const Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Weight',
-                          value: mock.weight,
+                          value: ProfileStatic.weight,
                           icon: LucideIcons.scale,
                         ),
                       ],
@@ -139,7 +139,7 @@ class _DetailsBody extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        for (final ring in ProfileMock.rings)
+                        for (final ring in ProfileStatic.rings)
                           WellnessRing(
                             label: ring.label,
                             value: ring.value,

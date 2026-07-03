@@ -6,10 +6,10 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/validation/validators.dart';
+import '../../../../core/auth/auth_session.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../data/profile_mock.dart';
 
 /// Editable profile form. Saving pops back with a confirmation snackbar.
 class EditProfileScreen extends StatefulWidget {
@@ -34,11 +34,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    final user = ProfileMock.user;
-    _name = TextEditingController(text: user.name);
-    _email = TextEditingController(text: user.email);
-    _phone = TextEditingController(text: user.phone);
-    _age = TextEditingController(text: '${user.age}');
+    // Prefill from the live signed-in user; phone/age have no backend source
+    // so they start blank instead of showing fabricated values.
+    final user = AuthSession.instance.user;
+    _name = TextEditingController(text: user?.name ?? '');
+    _email = TextEditingController(text: user?.email ?? '');
+    _phone = TextEditingController();
+    _age = TextEditingController();
   }
 
   @override

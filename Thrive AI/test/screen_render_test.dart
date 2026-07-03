@@ -26,7 +26,7 @@ import 'package:thrive_ai/features/chat/presentation/screens/chat_screen.dart';
 import 'package:thrive_ai/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:thrive_ai/features/dashboard/presentation/screens/notifications_screen.dart';
 import 'package:thrive_ai/features/dashboard/presentation/widgets/quick_log_sheet.dart';
-import 'package:thrive_ai/features/medical_history/data/medical_history_mock.dart';
+import 'package:thrive_ai/features/medical_history/models/medical_event.dart';
 import 'package:thrive_ai/features/medical_history/presentation/screens/medical_event_detail_screen.dart';
 import 'package:thrive_ai/features/medical_history/presentation/screens/medical_history_screen.dart';
 import 'package:thrive_ai/features/onboarding/presentation/screens/connect_device_screen.dart';
@@ -98,7 +98,7 @@ void main() {
     'Vitals': VitalsScreen(load: () async => sampleVitals),
     'Chat': const ChatScreen(moodEmoji: '😌', moodLabel: 'Calm'),
     'Profile': ProfileScreen(load: () async => sampleProfile),
-    'Notifications': const NotificationsScreen(),
+    'Notifications': NotificationsScreen(load: () async => const []),
     'VitalDetail-HR': VitalDetailScreen(
       type: VitalType.heartRate,
       load: () async => sampleVitals,
@@ -120,7 +120,18 @@ void main() {
     'Wearable': const WearableDeviceScreen(),
     'MedicalHistory': const MedicalHistoryScreen(),
     'MedicalEventDetail': MedicalEventDetailScreen(
-      event: MedicalHistoryMock.all.first,
+      event: MedicalEvent(
+        id: 'test-1',
+        emoji: '🩺',
+        title: 'Annual Physical',
+        category: MedicalCategory.physical,
+        date: 'Jun 1, 2026',
+        dateTime: DateTime(2026, 6, 1),
+        provider: 'Dr. Test',
+        summary: 'Routine check-up.',
+        details: 'Everything within normal range.',
+        tags: const ['Routine'],
+      ),
     ),
   };
 

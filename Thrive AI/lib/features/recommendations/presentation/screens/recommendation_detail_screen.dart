@@ -9,7 +9,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/section_title.dart';
-import '../../data/recommendations_mock.dart';
+import '../../data/recommendations_static.dart';
 import '../widgets/rec_step_tile.dart';
 
 /// Detail for a single [Recommendation], resolved by id from the route.
@@ -20,7 +20,7 @@ class RecommendationDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rec = RecommendationsMock.byId(id);
+    final rec = RecommendationsStatic.byId(id);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(

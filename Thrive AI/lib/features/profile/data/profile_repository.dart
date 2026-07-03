@@ -38,7 +38,7 @@ class ProfileRepository {
   static final ProfileRepository instance = ProfileRepository._();
 
   Future<ProfileData> me() async {
-    final data = await ApiClient.instance.getJson('/auth/me');
+    final data = await ApiClient.instance.getJsonCached('/auth/me');
     return ProfileData.fromJson(data);
   }
 }

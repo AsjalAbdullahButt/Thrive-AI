@@ -10,7 +10,7 @@ import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../auth/data/auth_service.dart';
-import '../../data/profile_mock.dart';
+import '../../data/profile_static.dart';
 // LIVE: real user fields come from ProfileRepository (/auth/me).
 import '../../data/profile_repository.dart';
 import '../widgets/profile_header.dart';
@@ -63,18 +63,15 @@ class _ProfileBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final name = profile.name.isNotEmpty ? profile.name : ProfileMock.user.name;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           ProfileHeader(
-            emoji: ProfileMock.user.emoji,
-            name: name,
-            subtitle: profile.email.isNotEmpty
-                ? profile.email
-                : ProfileMock.user.patientId,
+            emoji: ProfileStatic.avatarEmoji,
+            name: profile.name,
+            subtitle: profile.email,
             onEdit: () => Navigator.pushNamed(context, AppRoutes.editProfile),
           ),
           Padding(
@@ -89,7 +86,7 @@ class _ProfileBody extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        for (final ring in ProfileMock.rings)
+                        for (final ring in ProfileStatic.rings)
                           WellnessRing(
                             label: ring.label,
                             value: ring.value,

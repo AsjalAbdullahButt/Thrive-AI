@@ -7,13 +7,15 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/gradient_header.dart';
-import '../../data/medical_history_mock.dart';
+import '../../data/medical_history_store.dart';
 import '../../models/medical_event.dart';
 import '../widgets/history_tabs.dart';
 import '../widgets/medical_filter_sheet.dart';
 import '../widgets/timeline_item.dart';
 
 /// Medical history timeline with category tabs and a filter sheet.
+/// Local-only, backend integration deferred: records are read from the
+/// on-device [MedicalHistoryStore], never from a fabricated dataset.
 class MedicalHistoryScreen extends StatefulWidget {
   const MedicalHistoryScreen({super.key});
 
@@ -22,10 +24,17 @@ class MedicalHistoryScreen extends StatefulWidget {
 }
 
 class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
-  static final DateTime _now = DateTime(2026, 6, 25);
-
   MedicalCategory? _category;
   MedicalRange _range = MedicalRange.allTime;
+  List<MedicalEvent> _all = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    MedicalHistoryStore.instance.readAll().then((events) {
+      if (mounted) setState(() => _all = events);
+    });
+  }
 
   Future<void> _openFilter() async {
     final result = await MedicalFilterSheet.show(
@@ -42,10 +51,11 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final events = MedicalHistoryMock.filtered(
+    final events = MedicalHistoryStore.filtered(
+      _all,
       category: _category,
       range: _range,
-      now: _now,
+      now: DateTime.now(),
     );
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 

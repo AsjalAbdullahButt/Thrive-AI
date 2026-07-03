@@ -65,4 +65,33 @@ class MedicalEvent {
       DateTime(now.year, now.month - 6, now.day),
     ),
   };
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'emoji': emoji,
+    'title': title,
+    'category': category.name,
+    'date': date,
+    'date_time': dateTime.toIso8601String(),
+    'provider': provider,
+    'summary': summary,
+    'details': details,
+    'tags': tags,
+  };
+
+  factory MedicalEvent.fromJson(Map<String, dynamic> json) => MedicalEvent(
+    id: (json['id'] ?? '').toString(),
+    emoji: (json['emoji'] ?? '').toString(),
+    title: (json['title'] ?? '').toString(),
+    category: MedicalCategory.values.asNameMap()[json['category']] ??
+        MedicalCategory.physical,
+    date: (json['date'] ?? '').toString(),
+    dateTime:
+        DateTime.tryParse((json['date_time'] ?? '').toString()) ??
+        DateTime.now(),
+    provider: (json['provider'] ?? '').toString(),
+    summary: (json['summary'] ?? '').toString(),
+    details: (json['details'] ?? '').toString(),
+    tags: [for (final t in (json['tags'] as List? ?? const [])) t.toString()],
+  );
 }
