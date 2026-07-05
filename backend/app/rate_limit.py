@@ -5,10 +5,12 @@ keys limits by the authenticated user (JWT subject) when an ``Authorization``
 header is present, else by client IP — so one signed-in user is never throttled
 by a shared NAT, and anonymous floods are still capped per-IP.
 
-Storage is slowapi's default in-memory backend (per-process). That is adequate
-for the FYP's single-worker deployment; a multi-worker prod rollout would point
-slowapi at Redis via ``storage_uri``. Limiter availability is intentionally
-decoupled from Redis health, preserving graceful degradation (Policy 6).
+Storage is Redis-backed via ``storage_uri`` when ``REDIS_URL`` is reachable at
+import (so limits hold across workers/restarts), else slowapi's default
+in-memory backend (per-process). In DEV the in-memory fallback preserves
+graceful degradation (Policy 6); in PROD a reachable Redis is REQUIRED and
+enforced at startup (``main.require_durable_state``) — the app refuses to boot
+if the limiter is not Redis-backed.
 """
 from __future__ import annotations
 
@@ -99,6 +101,12 @@ limiter = (
     if _storage_uri
     else Limiter(key_func=rate_limit_key)
 )
+
+
+def is_redis_backed() -> bool:
+    """True when rate-limit counters are stored in Redis (durable across workers
+    and restarts). False = per-process in-memory. Prod startup asserts this."""
+    return _storage_uri is not None
 
 
 def rate_limit_exceeded_handler(

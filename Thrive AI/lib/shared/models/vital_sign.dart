@@ -37,6 +37,7 @@ class VitalSign {
     required this.series7d,
     required this.series1m,
     required this.series3m,
+    this.isDemo = true,
   });
 
   final VitalType type;
@@ -54,6 +55,12 @@ class VitalSign {
   final List<double> series1m;
   final List<double> series3m;
 
+  /// True when this vital's numbers are sample/demo content rather than a live
+  /// reading. Defaults true because every constructed [VitalSign] starts from
+  /// mock presentation; callers flip it false via [copyWith] when they inject a
+  /// real measured value.
+  final bool isDemo;
+
   /// Returns a copy with selected fields overridden. Used to inject live values
   /// (e.g. HR/HRV from the latest reading) while keeping the mock presentation
   /// (emoji, title, unit, healthy range) unchanged.
@@ -65,6 +72,7 @@ class VitalSign {
     List<double>? series7d,
     List<double>? series1m,
     List<double>? series3m,
+    bool? isDemo,
   }) {
     return VitalSign(
       type: type,
@@ -81,6 +89,7 @@ class VitalSign {
       series7d: series7d ?? this.series7d,
       series1m: series1m ?? this.series1m,
       series3m: series3m ?? this.series3m,
+      isDemo: isDemo ?? this.isDemo,
     );
   }
 

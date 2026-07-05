@@ -11,6 +11,8 @@ import logging
 import time
 from typing import Any
 
+from .observability import inc
+
 logger = logging.getLogger("thrive-ai.cache")
 
 
@@ -59,16 +61,20 @@ class CacheClient:
         if self._redis is not None:
             try:
                 raw = await self._redis.get(key)
+                inc("thrive_cache_ops_total", op="hit" if raw is not None else "miss")
                 return json.loads(raw) if raw is not None else None
             except Exception as e:  # noqa: BLE001
                 logger.warning("Redis GET failed (%s); falling back this call.", e)
         item = self._memory.get(key)
         if item is None:
+            inc("thrive_cache_ops_total", op="miss")
             return None
         expiry, payload = item
         if time.time() > expiry:
             self._memory.pop(key, None)
+            inc("thrive_cache_ops_total", op="miss")
             return None
+        inc("thrive_cache_ops_total", op="hit")
         return json.loads(payload)
 
     async def delete(self, key: str) -> None:

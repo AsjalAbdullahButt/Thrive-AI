@@ -5,12 +5,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ChatRequest(BaseModel):
-    session_id: str
-    message: str = Field(min_length=1)
-
-
-# ── Spec-exact model-grounded chat (master spec Phase 5) ────────────────────
+# ── Model-grounded chat (master spec Phase 5) — the single chat contract ────
 class ChatTurnRequest(BaseModel):
     """A chat turn. session_id is optional — the server resolves/creates one so
     chat is never blocked (the project uses UUID string session ids)."""
@@ -26,14 +21,6 @@ class ChatTurnResponse(BaseModel):
     flagged: bool
     # Returned so the client can keep the conversation on one session.
     session_id: str
-
-
-class ChatResponse(BaseModel):
-    interaction_id: str
-    ai_response: str
-    safety_flag: bool
-    technique_delivered: str | None = None
-    stress_at_time: float | None = None
 
 
 class ChatHistoryItem(BaseModel):

@@ -20,6 +20,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Error tracking (optional). When set AND sentry-sdk is installed, unhandled
+    # exceptions are reported to Sentry. Empty => no-op (the app runs fine).
+    SENTRY_DSN: str = ""
+
     # Deployment environment: "dev" (default) or "prod". In prod the app refuses
     # to boot with dev-only CORS origins; transport is assumed HTTPS (terminate
     # TLS at the proxy — documented, not enforced here).
@@ -28,7 +32,11 @@ class Settings(BaseSettings):
     # Database (MySQL, async)
     DATABASE_URL: str
 
-    # Redis (optional — app degrades to in-process cache if unreachable)
+    # Redis. In DEV it's optional — the app degrades to an in-process cache and
+    # per-process rate limits if it's unreachable. In PROD it is REQUIRED and a
+    # reachable instance is enforced at startup (see main.require_durable_state):
+    # the JWT-revocation denylist and rate-limit counters must be durable across
+    # workers and restarts, so the app refuses to boot if Redis is down.
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # JWT auth. JWT_SECRET is validated below: it must be set, not the placeholder,

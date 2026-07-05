@@ -1,10 +1,10 @@
 """LLM chat service with a local CBT fallback.
 
-`generate_reply` calls the configured LLM provider (Anthropic). If no API key is
-configured, or the call errors, it falls back to the local CBT wellness-script
-library and STILL returns a valid response with `technique_delivered` set — the
-chat endpoint never breaks (Policy 4). The provider sits behind a tiny interface
-so it can be swapped.
+`generate_grounded_reply` calls the configured LLM provider (Anthropic), grounded
+by the model's inferred stress_state. If no API key is configured, the per-user
+daily cap is hit, or the call errors, it falls back to a warm templated reply
+(with `technique_delivered` set where relevant) — the chat endpoint never breaks
+(Policy 4). The provider sits behind a tiny interface so it can be swapped.
 
 Guardrails baked into the system prompt: non-clinical wellness companion, never
 diagnoses, never recommends medication.
@@ -15,6 +15,7 @@ import logging
 from datetime import datetime, timezone
 
 from ..config import get_settings
+from ..observability import inc
 
 logger = logging.getLogger("thrive-ai.llm")
 
@@ -49,15 +50,6 @@ async def _bump_llm_quota(cache, user_id: str | None) -> None:
     used = await cache.get_json(key)
     await cache.set_json(key, int(used or 0) + 1, _QUOTA_TTL_SECONDS)
 
-NON_CLINICAL_DISCLAIMER = (
-    "You are Thrive, a supportive, non-clinical mental-wellness companion. You "
-    "use CBT-inspired, evidence-based self-help techniques (reframing, grounding, "
-    "paced breathing, progressive muscle relaxation). You are NOT a doctor or "
-    "therapist: you never diagnose conditions, never recommend or discuss "
-    "medication, and you gently encourage professional help for anything "
-    "clinical. Keep replies warm, concise (2-5 sentences), and practical."
-)
-
 # Local CBT wellness-script library — used as the fallback and as the source of
 # `technique_delivered`. These are real, standard self-help techniques.
 CBT_SCRIPTS: dict[str, str] = {
@@ -90,36 +82,6 @@ CBT_SCRIPTS: dict[str, str] = {
         "yourself in the next hour? I'm here to think it through with you."
     ),
 }
-
-
-def _fallback(stress_context: dict | None) -> tuple[str, str]:
-    """Choose a CBT technique based on current stress level."""
-    estimated = 0.0
-    if stress_context:
-        estimated = float(stress_context.get("estimated_stress") or 0.0)
-    if estimated >= 0.66:
-        technique = "Box Breathing"
-    elif estimated >= 0.34:
-        technique = "Progressive Muscle Relaxation"
-    elif estimated > 0.0:
-        technique = "5-4-3-2-1 Grounding"
-    else:
-        technique = "Supportive Reflection"
-    return CBT_SCRIPTS[technique], technique
-
-
-def _build_system_prompt(stress_context: dict | None) -> str:
-    ctx = ""
-    if stress_context:
-        cat = stress_context.get("stress_category")
-        est = stress_context.get("estimated_stress")
-        if cat is not None and est is not None:
-            ctx = (
-                f"\n\nThe user's most recent measured stress level is {cat} "
-                f"(estimated {float(est):.2f} on a 0-1 scale). Tailor your tone and "
-                f"technique to this."
-            )
-    return NON_CLINICAL_DISCLAIMER + ctx
 
 
 # ── Model-grounded chat (master spec Phase 5) ───────────────────────────────
@@ -208,10 +170,12 @@ async def generate_grounded_reply(
 
     if not api_key:
         logger.info("No ANTHROPIC_API_KEY — grounded CBT fallback (%s).", state)
+        inc("thrive_llm_calls_total", result="fallback")
         return _STATE_FALLBACK[state]
 
     if await _llm_quota_exceeded(cache, user_id):
         logger.info("Daily LLM cap reached for user %s — grounded fallback.", user_id)
+        inc("thrive_llm_calls_total", result="fallback")
         return _STATE_FALLBACK[state]
     await _bump_llm_quota(cache, user_id)
 
@@ -233,6 +197,7 @@ async def generate_grounded_reply(
         technique = next(
             (name for name in CBT_SCRIPTS if name.lower() in text.lower()), None
         )
+        inc("thrive_llm_calls_total", result="provider")
         return text, technique
     except Exception as e:  # noqa: BLE001 — any provider error -> safe fallback
         logger.warning(
@@ -240,59 +205,7 @@ async def generate_grounded_reply(
             type(e).__name__,
             str(e)[:120],
         )
+        inc("thrive_llm_calls_total", result="fallback")
         return _STATE_FALLBACK[state]
 
 
-async def generate_reply(
-    message: str,
-    stress_context: dict | None = None,
-    *,
-    user_id: str | None = None,
-    cache=None,
-) -> tuple[str, str | None]:
-    """Return (assistant_text, technique_delivered).
-
-    technique_delivered is a CBT technique name when one was offered (always set
-    on the fallback path; None when a free-form LLM reply was returned). A missing
-    key, an exceeded per-user daily cap, or any provider error degrades to the
-    local CBT library (Policy 4).
-    """
-    settings = get_settings()
-    api_key = (settings.ANTHROPIC_API_KEY or "").strip()
-
-    if not api_key:
-        logger.info("No ANTHROPIC_API_KEY set — using local CBT fallback.")
-        return _fallback(stress_context)
-
-    if await _llm_quota_exceeded(cache, user_id):
-        logger.info("Daily LLM cap reached for user %s — CBT fallback.", user_id)
-        return _fallback(stress_context)
-    await _bump_llm_quota(cache, user_id)
-
-    try:
-        from anthropic import AsyncAnthropic
-
-        client = AsyncAnthropic(api_key=api_key)
-        resp = await client.messages.create(
-            model=settings.LLM_MODEL,
-            max_tokens=400,
-            system=_build_system_prompt(stress_context),
-            messages=[{"role": "user", "content": message}],
-        )
-        text = "".join(
-            block.text for block in resp.content if getattr(block, "type", "") == "text"
-        ).strip()
-        if not text:
-            raise ValueError("Empty completion from provider")
-        # Detect whether the model offered a known technique (best-effort).
-        technique = next(
-            (name for name in CBT_SCRIPTS if name.lower() in text.lower()), None
-        )
-        return text, technique
-    except Exception as e:  # noqa: BLE001 — any provider error → safe fallback
-        logger.warning(
-            "LLM call failed (%s: %s) — falling back to CBT library.",
-            type(e).__name__,
-            str(e)[:120],
-        )
-        return _fallback(stress_context)

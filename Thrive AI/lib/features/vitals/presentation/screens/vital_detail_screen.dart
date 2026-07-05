@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../../shared/widgets/async_loader.dart';
@@ -52,14 +53,16 @@ class _VitalDetailContent extends StatefulWidget {
 class _VitalDetailContentState extends State<_VitalDetailContent> {
   ChartPeriod _period = ChartPeriod.week;
 
-  /// Mock card for the type, with the live latest value injected for HR/HRV.
+  /// Sample card for the type, with the live latest value injected for HR/HRV
+  /// (isDemo:false). The historical series below is always sample data — the
+  /// trend chart carries its own Demo badge regardless of the current value.
   VitalSign _vital() {
     final base = VitalsMock.byType(widget.type);
     return switch (widget.type) {
       VitalType.heartRate when widget.latest.hrValue != null =>
-        base.copyWith(value: widget.latest.hrValue!),
+        base.copyWith(value: widget.latest.hrValue!, isDemo: false),
       VitalType.hrv when widget.latest.hrvRmssd != null =>
-        base.copyWith(value: widget.latest.hrvRmssd!),
+        base.copyWith(value: widget.latest.hrvRmssd!, isDemo: false),
       _ => base,
     };
   }
@@ -142,7 +145,22 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Trend', style: AppTypography.title),
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Trend',
+                                        style: AppTypography.title,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const DemoBadge(),
+                                  ],
+                                ),
+                              ),
                               PeriodSelector(
                                 selected: _period,
                                 onChanged: (p) => setState(() => _period = p),
@@ -177,7 +195,13 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const SectionTitle(title: 'Recent Readings'),
+                    Row(
+                      children: const [
+                        Expanded(child: SectionTitle(title: 'Recent Readings')),
+                        SizedBox(width: 8),
+                        DemoBadge(),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     AppCard(
                       padding: const EdgeInsets.symmetric(horizontal: 16),

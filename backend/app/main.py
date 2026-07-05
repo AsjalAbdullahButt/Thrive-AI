@@ -11,7 +11,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
@@ -21,20 +21,50 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from .config import get_settings
 from .database import engine
-from .rate_limit import limiter, rate_limit_exceeded_handler
+from .observability import (
+    configure_logging,
+    inc,
+    init_sentry,
+    render_prometheus,
+)
+from .rate_limit import is_redis_backed, limiter, rate_limit_exceeded_handler
 from .redis_client import CacheClient
 from .routers import admin, auth, chat, dashboard, physiological, sessions
 from .services.ml_service import MLService
 from .services.safety_guardrail import get_guardrail
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    datefmt="%H:%M:%S",
-)
+settings = get_settings()
+
+# Structured JSON logs in prod, human-readable in dev; Sentry when configured.
+configure_logging(settings.ENV)
+init_sentry(settings.SENTRY_DSN, settings.ENV)
 logger = logging.getLogger("thrive-ai")
 
-settings = get_settings()
+
+def require_durable_state(
+    *, env: str, cache_backend: str, rate_limit_redis: bool, redis_url: str
+) -> None:
+    """Fail startup (in prod) when durable shared state isn't available.
+
+    The JWT-revocation denylist lives in the cache and the rate-limit counters
+    live in the limiter's storage. An in-process fallback is NOT durable across
+    workers or restarts — that would silently break token revocation and let
+    rate limits reset. So in prod we refuse to boot rather than degrade
+    insecurely (mirrors the config startup validators). No-op in dev.
+    """
+    if env != "prod":
+        return
+    problems: list[str] = []
+    if cache_backend != "redis":
+        problems.append("the cache/denylist fell back to in-process (Redis unreachable)")
+    if not rate_limit_redis:
+        problems.append("rate-limit counters are in-process (Redis unreachable)")
+    if problems:
+        raise RuntimeError(
+            "ENV=prod requires a reachable Redis for durable state, but "
+            + "; ".join(problems)
+            + f". Set REDIS_URL to a reachable instance (current: {redis_url!r})."
+        )
 
 
 @asynccontextmanager
@@ -48,6 +78,14 @@ async def lifespan(app: FastAPI):
     # Cache — Redis if reachable, else in-process TTL fallback.
     app.state.cache = CacheClient(settings.REDIS_URL)
     await app.state.cache.connect()
+
+    # In prod, durable shared state is mandatory (see require_durable_state).
+    require_durable_state(
+        env=settings.ENV,
+        cache_backend=app.state.cache.backend,
+        rate_limit_redis=is_redis_backed(),
+        redis_url=settings.REDIS_URL,
+    )
 
     # Safety guardrail (heuristic by default).
     app.state.guardrail = get_guardrail(settings.SAFETY_MODE)
@@ -96,15 +134,31 @@ async def request_context(request: Request, call_next):
     request.state.request_id = request_id
     start = time.perf_counter()
     response = await call_next(request)
-    elapsed_ms = (time.perf_counter() - start) * 1000
+    elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
     response.headers["X-Request-ID"] = request_id
+
+    status_class = f"{response.status_code // 100}xx"
+    inc(
+        "thrive_http_requests_total",
+        method=request.method,
+        status_class=status_class,
+    )
+    # user_id is set by get_current_user for authenticated routes (never a token).
+    user_id = getattr(request.state, "user_id", None)
     logger.info(
-        "%s %s -> %s (%.1fms) [%s]",
+        "%s %s -> %s (%.1fms)",
         request.method,
         request.url.path,
         response.status_code,
         elapsed_ms,
-        request_id,
+        extra={
+            "request_id": request_id,
+            "user_id": user_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "latency_ms": elapsed_ms,
+        },
     )
     return response
 
@@ -224,6 +278,13 @@ async def ready():
             status_code=503, content={"status": "loading", "model": False}
         )
     return {"status": "ready", "model": True}
+
+
+@app.get("/metrics", tags=["meta"])
+async def metrics() -> Response:
+    """Prometheus text-format counters: requests, 4xx/5xx (status_class),
+    crisis events, LLM calls vs CBT fallbacks, and cache hits/misses."""
+    return Response(content=render_prometheus(), media_type="text/plain; version=0.0.4")
 
 
 @app.get("/", tags=["meta"])

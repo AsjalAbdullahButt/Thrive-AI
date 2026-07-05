@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 
 /// A tappable row summarizing a vital sign in the vitals tab.
 class VitalListTile extends StatelessWidget {
@@ -41,9 +42,19 @@ class VitalListTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  vital.title,
-                  style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        vital.title,
+                        style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                      ),
+                    ),
+                    if (vital.isDemo) ...[
+                      const SizedBox(width: 6),
+                      const DemoBadge(),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Row(

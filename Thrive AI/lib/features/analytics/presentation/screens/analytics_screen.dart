@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
@@ -98,10 +99,13 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
     final liveStress = data.avgWeeklyStress; // 0..1 or null
     final stressValue = liveStress != null
         ? (liveStress * 100).round().toString()
-        : '42';
+        : '—';
     final wellnessValue = liveStress != null
         ? (100 - (liveStress * 100).round()).toString()
-        : '78';
+        : '—';
+    // Charts/values are live only for the week period with real readings.
+    final trendIsDemo =
+        _period != ChartPeriod.week || _liveStressWeek().isEmpty;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -153,9 +157,17 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Wellness Trend',
-                                style: AppTypography.title,
+                              Row(
+                                children: [
+                                  Text(
+                                    'Wellness Trend',
+                                    style: AppTypography.title,
+                                  ),
+                                  if (trendIsDemo) ...[
+                                    const SizedBox(width: 8),
+                                    const DemoBadge(),
+                                  ],
+                                ],
                               ),
                               const SizedBox(height: 18),
                               AnimatedSwitcher(
@@ -175,30 +187,30 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
                           emoji: '🧠',
                           label: 'Wellness',
                           value: wellnessValue,
-                          delta: '+6%',
                           positive: true,
                           color: AppColors.teal,
                           points: _wellnessPoints(_period),
+                          isDemo: trendIsDemo,
                         ),
                         const SizedBox(height: 12),
                         MetricSummaryCard(
                           emoji: '🧘',
                           label: 'Stress',
                           value: stressValue,
-                          delta: '-8%',
                           positive: true,
                           color: AppColors.warning,
                           points: _stressPoints(_period),
+                          isDemo: trendIsDemo,
                         ),
                         const SizedBox(height: 12),
                         MetricSummaryCard(
                           emoji: '🌙',
                           label: 'Sleep',
                           value: '7.2h',
-                          delta: '+0.4h',
                           positive: true,
                           color: AppColors.slate,
                           points: AnalyticsMock.sleep(_period),
+                          isDemo: true,
                         ),
                       ],
                     ),

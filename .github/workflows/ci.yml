@@ -19,9 +19,9 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
-      - name: Run test suite
+      - name: Run test suite (coverage gate >= 70%)
         working-directory: backend
-        run: python -m pytest -q
+        run: python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=70
       - name: Dependency vulnerability audit (report-only)
         run: |
           pip install pip-audit

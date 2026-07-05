@@ -6,8 +6,8 @@ abstract final class ChatMock {
     ChatMessage(
       sender: ChatSender.bot,
       text:
-          "Hi Sarah 👋 I'm your Thrive Assistant. I noticed your stress was a "
-          "little elevated today — how are you feeling right now?",
+          "Hi 👋 I'm your Thrive Assistant. How are you feeling right now? "
+          "I'm here to talk things through whenever you need.",
     ),
   ];
 

@@ -13,6 +13,7 @@ import 'package:thrive_ai/features/dashboard/presentation/widgets/quick_log_shee
 import 'package:thrive_ai/features/profile/data/profile_repository.dart';
 import 'package:thrive_ai/features/profile/presentation/screens/profile_screen.dart';
 import 'package:thrive_ai/features/vitals/presentation/screens/vitals_screen.dart';
+import 'package:thrive_ai/shared/widgets/demo_badge.dart';
 
 DashboardData _dashboard({required bool hasData}) => DashboardData(
   hasData: hasData,
@@ -97,6 +98,23 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('No readings yet'), findsOneWidget);
+  });
+
+  testWidgets('Vitals badges the sourceless Sleep card as Demo, not the live '
+      'HR/HRV cards', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        VitalsScreen(
+          load: () async =>
+              LatestVitals(hrValue: 72, hrvRmssd: 42, measuredAt: DateTime(2024)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    // Exactly one Demo badge: Sleep (no backend source). HR + HRV are live.
+    expect(find.byType(DemoBadge), findsOneWidget);
+    expect(find.text('Sleep'), findsOneWidget);
   });
 
   testWidgets('Profile renders the live user name', (tester) async {

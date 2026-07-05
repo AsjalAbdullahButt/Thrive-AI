@@ -39,14 +39,15 @@ class _VitalsContent extends StatelessWidget {
 
   final LatestVitals latest;
 
-  /// Inject live HR/HRV values into the mock tiles; Sleep stays mock.
+  /// Inject live HR/HRV values into the tiles (isDemo:false marks them live);
+  /// Sleep has no backend source, so it stays demo (isDemo defaults true).
   List<VitalSign> _vitals() => [
     latest.hrValue != null
-        ? VitalsMock.heartRate.copyWith(value: latest.hrValue!)
+        ? VitalsMock.heartRate.copyWith(value: latest.hrValue!, isDemo: false)
         : VitalsMock.heartRate,
     VitalsMock.sleep,
     latest.hrvRmssd != null
-        ? VitalsMock.hrv.copyWith(value: latest.hrvRmssd!)
+        ? VitalsMock.hrv.copyWith(value: latest.hrvRmssd!, isDemo: false)
         : VitalsMock.hrv,
   ];
 

@@ -210,4 +210,7 @@ async def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Expose the authenticated user id for structured request logging (never the
+    # token itself). Read by the request_context middleware after the route runs.
+    request.state.user_id = user_id
     return user

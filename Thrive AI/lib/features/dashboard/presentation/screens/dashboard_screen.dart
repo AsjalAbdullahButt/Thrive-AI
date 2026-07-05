@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../analytics/presentation/widgets/period_selector.dart';
@@ -62,41 +63,81 @@ class _DashboardContentState extends State<_DashboardContent> {
 
   String get _firstName {
     final full = AuthSession.instance.user?.name.trim();
-    if (full == null || full.isEmpty) return DashboardMock.firstName;
+    if (full == null || full.isEmpty) return 'there';
     return full.split(RegExp(r'\s+')).first;
   }
 
-  /// Keep the mock cards' visuals; inject live HR/HRV values when present.
-  /// Sleep has no backend source, so it stays as the mock card.
+  /// Inject live HR/HRV values when present (isDemo:false marks them live).
+  /// Sleep has no backend source, so it stays a demo card (isDemo defaults true).
   List<VitalSign> _vitals(LatestVitals v) => [
     v.hrValue != null
-        ? VitalsMock.heartRate.copyWith(value: v.hrValue!)
+        ? VitalsMock.heartRate.copyWith(value: v.hrValue!, isDemo: false)
         : VitalsMock.heartRate,
     VitalsMock.sleep,
     v.hrvRmssd != null
-        ? VitalsMock.hrv.copyWith(value: v.hrvRmssd!)
+        ? VitalsMock.hrv.copyWith(value: v.hrvRmssd!, isDemo: false)
         : VitalsMock.hrv,
   ];
+
+  /// Real 7-day mood trend derived from the backend's per-day average stress.
+  /// mood = calmness = 1 - avg_stress. Days without readings render as gaps.
+  List<MoodPoint> _weeklyMood(List<DailyStress> series) {
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return series.map((d) {
+      final label = wd[(d.day.weekday - 1) % 7];
+      final s = d.avgStress;
+      if (s == null) return MoodPoint(label: label, value: 0, emoji: '·');
+      final calm = (1 - s).clamp(0.0, 1.0);
+      final emoji = calm >= 0.66
+          ? '😄'
+          : calm >= 0.34
+          ? '🙂'
+          : '😟';
+      return MoodPoint(label: label, value: calm.toDouble(), emoji: emoji);
+    }).toList();
+  }
+
+  /// Insight styling derived from the REAL latest stress category; the message
+  /// itself is always the backend-computed string. No mock content.
+  AiInsight _insight(DashboardData data) {
+    final message = data.insight;
+    return switch (data.latestVitals.stressCategory) {
+      'High' => AiInsight(
+        emoji: '😰',
+        title: 'Elevated stress',
+        message: message,
+        level: InsightLevel.alert,
+        recommendationId: 'rec-stress',
+      ),
+      'Low' => AiInsight(
+        emoji: '😌',
+        title: 'Calm & balanced',
+        message: message,
+        level: InsightLevel.calm,
+        recommendationId: 'rec-movement',
+      ),
+      _ => AiInsight(
+        emoji: '🙂',
+        title: 'Your stress trend',
+        message: message,
+        level: InsightLevel.watch,
+        recommendationId: 'rec-stress',
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final vitals = _vitals(data.latestVitals);
+    // Week = real backend trend; Month has no backend source (demo content).
+    final isMoodDemo = _moodPeriod != ChartPeriod.week;
     final moodPoints = _moodPeriod == ChartPeriod.week
-        ? DashboardMock.weeklyMood
+        ? _weeklyMood(data.weeklySeries)
         : DashboardMock.monthlyMood;
 
-    // Live insight text on the existing card; mock styling preserved.
-    final insight = AiInsight(
-      emoji: DashboardMock.insight.emoji,
-      title: DashboardMock.insight.title,
-      message: data.insight.isNotEmpty
-          ? data.insight
-          : DashboardMock.insight.message,
-      level: DashboardMock.insight.level,
-      recommendationId: DashboardMock.insight.recommendationId,
-    );
+    final insight = _insight(data);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -119,6 +160,7 @@ class _DashboardContentState extends State<_DashboardContent> {
                       insight: insight,
                       moodPeriod: _moodPeriod,
                       moodPoints: moodPoints,
+                      moodIsDemo: isMoodDemo,
                       onPeriodChanged: (p) => setState(() => _moodPeriod = p),
                     )
                   : const _DashboardEmpty(),
@@ -155,6 +197,7 @@ class _LiveBody extends StatelessWidget {
     required this.insight,
     required this.moodPeriod,
     required this.moodPoints,
+    required this.moodIsDemo,
     required this.onPeriodChanged,
   });
 
@@ -162,6 +205,7 @@ class _LiveBody extends StatelessWidget {
   final AiInsight insight;
   final ChartPeriod moodPeriod;
   final List<MoodPoint> moodPoints;
+  final bool moodIsDemo;
   final ValueChanged<ChartPeriod> onPeriodChanged;
 
   @override
@@ -175,13 +219,23 @@ class _LiveBody extends StatelessWidget {
           children: [
             for (var i = 0; i < vitals.length; i++) ...[
               Expanded(
-                child: VitalCard(
-                  vital: vitals[i],
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.vitalDetail,
-                    arguments: vitals[i].type,
-                  ),
+                child: Stack(
+                  children: [
+                    VitalCard(
+                      vital: vitals[i],
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.vitalDetail,
+                        arguments: vitals[i].type,
+                      ),
+                    ),
+                    if (vitals[i].isDemo)
+                      const Positioned(
+                        top: 8,
+                        right: 8,
+                        child: DemoBadge(),
+                      ),
+                  ],
                 ),
               ),
               if (i < vitals.length - 1) const SizedBox(width: 12),
@@ -206,7 +260,18 @@ class _LiveBody extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
-                    child: Text('Mood Trend', style: AppTypography.title),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text('Mood Trend', style: AppTypography.title),
+                        ),
+                        if (moodIsDemo) ...[
+                          const SizedBox(width: 8),
+                          const DemoBadge(),
+                        ],
+                      ],
+                    ),
                   ),
                   PeriodSelector(
                     selected: moodPeriod,
