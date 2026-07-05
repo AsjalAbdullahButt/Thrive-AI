@@ -102,3 +102,12 @@ STRESS_CTX_TTL_SECONDS = 4 * 60 * 60
 
 def stress_ctx_key(session_id: str) -> str:
     return f"stress_ctx:{session_id}"
+
+
+# Per-user rolling feature-window buffer for calibration (Phase 2). 30-day TTL
+# so a user's baseline persists across sessions but ages out if they go dormant.
+CALIB_BUFFER_TTL_SECONDS = 30 * 24 * 60 * 60
+
+
+def calib_buffer_key(user_id: str) -> str:
+    return f"calib_buf:{user_id}"

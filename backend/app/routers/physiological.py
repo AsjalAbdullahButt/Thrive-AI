@@ -5,14 +5,21 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..config import get_settings
 from ..database import get_db
 from ..deps import get_cache, get_ml, get_owned_session
 from ..models import PhysiologicalReading, User
 from ..rate_limit import ESTIMATE_LIMIT, limiter
-from ..redis_client import STRESS_CTX_TTL_SECONDS, CacheClient, stress_ctx_key
+from ..redis_client import (
+    CALIB_BUFFER_TTL_SECONDS,
+    STRESS_CTX_TTL_SECONDS,
+    CacheClient,
+    calib_buffer_key,
+    stress_ctx_key,
+)
 from ..schemas.physiological import EstimateRequest, EstimateResponse, ReadingOut
 from ..security import get_current_user
-from ..services.ml_service import MLService
+from ..services.ml_service import MLService, compute_baseline
 from ..utils import utcnow
 
 router = APIRouter(prefix="/physiological", tags=["physiological"])
@@ -41,14 +48,37 @@ async def estimate(
     # Ownership: the session must belong to the caller.
     await get_owned_session(db, body.session_id, current.user_id)
 
+    settings = get_settings()
+
+    # Per-user calibration (Phase 2, off by default): z-score the incoming
+    # features against the user's own rolling baseline before scaling. The
+    # baseline is the mean/std of their last CALIBRATION_WINDOW feature windows,
+    # kept in the cache. Below MIN_CALIBRATION_READINGS we fall back to the
+    # honest cold-start estimate.
+    baseline = None
+    buf_key = calib_buffer_key(current.user_id)
+    buffer: list[dict] = []
+    if settings.PER_USER_CALIBRATION:
+        buffer = (await cache.get_json(buf_key)) or []
+        baseline = compute_baseline(
+            buffer, ml.features, settings.MIN_CALIBRATION_READINGS
+        )
+
     # FYP-2: raw-signal ingestion would compute these features from BVP/EDA
     # windows server-side here. Working path = the provided feature vector.
     try:
-        result = ml.predict(body.features)
+        result = ml.predict(body.features, baseline=baseline)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
         )
+
+    # Append this window to the rolling baseline buffer (only the contract
+    # features; never HR/GSR raw or PII), capped to CALIBRATION_WINDOW.
+    if settings.PER_USER_CALIBRATION:
+        buffer.append({f: float(body.features[f]) for f in ml.features})
+        buffer = buffer[-settings.CALIBRATION_WINDOW :]
+        await cache.set_json(buf_key, buffer, CALIB_BUFFER_TTL_SECONDS)
 
     # Derive HRV fields from the feature vector if not explicitly provided.
     hrv_rmssd = body.hrv_rmssd if body.hrv_rmssd is not None else body.features.get("rmssd")

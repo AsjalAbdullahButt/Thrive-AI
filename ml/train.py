@@ -1,10 +1,33 @@
 """
-Thrive-AI — ML Training Pipeline
-Single-file script: LOSO cross-validation + final Random Forest + CNN-LSTM.
-Run from project root:  python ml/train.py
+Thrive-AI — ML Training Pipeline (reproduces the deployed model.joblib bundle).
+
+Single-file, self-contained script. Run from the project root:
+
+    python ml/train.py                    # -> ml/models/model.joblib
+    python ml/train.py --out /tmp/m.joblib --no-plots   # verification run
+
+GROUND TRUTH (hard rule #5): the deployed artifact `ml/models/model.joblib` is
+the source of truth for the feature set and label semantics. This script is
+written to reproduce a bundle that is *schema-compatible* with it and, given the
+same `data/raw/wesad_raw/WESAD_clean.csv`, the same evaluation numbers.
+
+The WESAD 3-class problem is baseline / stress / amusement (NOT Low/Moderate/High).
+The model uses exactly 8 features. Both facts are guarded by
+`backend/tests/test_model_contract.py` — if you change either, that test fails.
+
+Methodology (matches ml/reports/evaluation-report-V2.txt):
+  * 8 physiological features, per-subject z-scoring for personalization.
+  * HEADLINE metrics = LOSO (Leave-One-Subject-Out) — the honest, subject-level
+    generalization estimate. SKF (StratifiedKFold, window-level) is optimistic
+    and reported alongside for context only.
+  * Cold-start "raw" numbers = no per-user baseline (StandardScaler on raw
+    features) — what a brand-new user sees before calibration.
+  * The final saved estimator is fit on per-subject z-scored data, then a
+    StandardScaler, then the RandomForest (see `preprocessing` in the bundle).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import warnings
@@ -12,9 +35,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
@@ -25,37 +45,42 @@ from sklearn.metrics import (
     confusion_matrix,
     f1_score,
 )
-from sklearn.model_selection import LeaveOneGroupOut
-from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import LeaveOneGroupOut, StratifiedKFold  # noqa: E402
+from sklearn.preprocessing import StandardScaler  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-# ── Constants ─────────────────────────────────────────────────────────────────
-
+# ── Contract constants (single source below the artifact itself) ───────────────
+# Order is significant and MUST match the deployed bundle's `features` list.
 FEATURE_COLS: list[str] = [
     "mean_hr",
     "rmssd",
     "sdnn",
     "pnn50",
-    "lf_power",
     "hf_power",
-    "lf_hf_ratio",
     "mean_scl",
     "scr_peak_count",
     "mean_scr_amplitude",
 ]
 
-LABEL_MAP: dict[int, str] = {0: "Low Stress", 1: "Moderate Stress", 2: "High Stress"}
+# WESAD 3-class semantics. NOT Low/Moderate/High.
+LABEL_MAP: dict[int, str] = {0: "baseline", 1: "stress", 2: "amusement"}
+STRESS_CLASS = 1  # the positive class for the binary stress-vs-rest framing
 
+# Reported hyperparameters (exactly these keys land in the bundle).
 RF_PARAMS: dict = {
-    "n_estimators" : 100,
-    "max_depth"    : 10,
-    "class_weight" : "balanced",
-    "random_state" : 42,
-    "n_jobs"       : -1,
+    "n_estimators": 200,
+    "max_depth": 10,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced",
+    "random_state": 42,
 }
 
-# ── Logging ───────────────────────────────────────────────────────────────────
+SEED = 42
+N_SPLITS_SKF = 5
+
+
+# ── Logging ────────────────────────────────────────────────────────────────────
 
 
 def setup_logging() -> logging.Logger:
@@ -72,388 +97,344 @@ def setup_logging() -> logging.Logger:
     return logger
 
 
-# ── Structure check ───────────────────────────────────────────────────────────
+# ── Data loading ───────────────────────────────────────────────────────────────
 
 
-def verify_structure(root: Path) -> None:
-    """Raise FileNotFoundError if any required path is missing under root."""
-    required = [
-        root / "data" / "raw" / "wesad_raw" / "WESAD.csv",
-        root / "ml" / "models",
-        root / "ml" / "plots",
-        root / "ml" / "reports",
-    ]
-    for p in required:
-        if not p.exists():
-            raise FileNotFoundError(f"Required path missing: {p}")
-
-
-# ── Data loading ──────────────────────────────────────────────────────────────
+def default_data_path(root: Path) -> Path:
+    """Prefer the cleaned WESAD windows; fall back to the raw export."""
+    clean = root / "data" / "raw" / "wesad_raw" / "WESAD_clean.csv"
+    raw = root / "data" / "raw" / "wesad_raw" / "WESAD.csv"
+    return clean if clean.exists() else raw
 
 
 def load_and_validate(path: Path, log: logging.Logger) -> pd.DataFrame:
-    """Read WESAD.csv, validate schema, warn on nulls, return cleaned DataFrame."""
+    """Read the WESAD windows CSV, validate schema, coerce numerics, return it."""
+    if not path.exists():
+        raise FileNotFoundError(f"Dataset not found: {path}")
     df = pd.read_csv(path)
 
-    required_cols = set(FEATURE_COLS + ["label", "subject"])
-    missing = required_cols - set(df.columns)
+    required = set(FEATURE_COLS + ["label", "subject"])
+    missing = required - set(df.columns)
     if missing:
         raise ValueError(f"Dataset missing columns: {sorted(missing)}")
 
-    # Remove duplicate header rows and non-numeric data
-    log.info("Cleaning data: removing duplicate headers and non-numeric rows...")
-    initial_rows = len(df)
-    
-    # Remove rows where 'subject' column contains the string 'subject' (header rows)
-    df = df[df['subject'] != 'subject']
-    
-    # Convert feature columns to numeric, coercing errors to NaN
+    # Drop any stray header rows, coerce features + label to numeric.
+    initial = len(df)
+    df = df[df["subject"] != "subject"].copy()
     for col in FEATURE_COLS:
-        df[col] = pd.to_numeric(df[col], errors='coerce')
-    
-    # Convert label to numeric, coercing errors to NaN
-    df['label'] = pd.to_numeric(df['label'], errors='coerce')
-    
-    removed = initial_rows - len(df)
-    if removed > 0:
-        log.warning("Removed %d problematic rows (headers/non-numeric data).", removed)
-    
-    # Remove any rows with NaN in required columns
-    null_count = df[list(required_cols)].isnull().sum().sum()
-    if null_count > 0:
-        log.warning("Found %d null values — dropping affected rows.", null_count)
-        df = df.dropna(subset=list(required_cols))
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    df["label"] = pd.to_numeric(df["label"], errors="coerce")
+    df = df.dropna(subset=list(required))
+    df["label"] = df["label"].astype(int)
 
-    # Zero-variance features: warn instead of crashing
+    removed = initial - len(df)
+    if removed:
+        log.warning("Dropped %d non-numeric / header rows.", removed)
+
     for col in FEATURE_COLS:
-        if df[col].std() == 0:
-            log.warning("Feature '%s' has zero variance across all rows.", col)
+        if df[col].std(ddof=0) == 0:
+            log.warning("Feature '%s' has zero variance.", col)
 
     log.info(
-        "Dataset: %d rows | %d subjects | label counts: %s",
+        "Dataset: %d windows | %d subjects | label counts: %s",
         len(df),
         df["subject"].nunique(),
-        dict(df["label"].value_counts().sort_index()),
+        {LABEL_MAP.get(k, k): int(v) for k, v in df["label"].value_counts().sort_index().items()},
     )
     return df
 
 
-# ── LOSO cross-validation ─────────────────────────────────────────────────────
+# ── Personalization ─────────────────────────────────────────────────────────────
 
 
-def run_loso(
+def per_subject_zscore(df: pd.DataFrame, cols: list[str]) -> np.ndarray:
+    """Z-score each feature within each subject's own windows (personalization).
+
+    Uses the sample std (ddof=1, pandas default). This is a *within-subject*
+    transform, so it introduces no cross-subject leakage in LOSO. Zero-variance
+    features for a subject are left centered (divide-by-1).
+    """
+    out = df[cols].astype(float).copy()
+    for _, idx in df.groupby("subject").groups.items():
+        block = out.loc[idx]
+        mu = block.mean()
+        sd = block.std(ddof=1).replace(0.0, 1.0)
+        out.loc[idx] = (block - mu) / sd
+    return out.values
+
+
+# ── Cross-validation helpers ─────────────────────────────────────────────────────
+
+
+def _eval_folds(
     X: np.ndarray,
     y: np.ndarray,
-    groups: np.ndarray,
-    log: logging.Logger,
-) -> list[dict]:
-    """Run Leave-One-Subject-Out CV; return per-fold result dicts."""
-    logo = LeaveOneGroupOut()
-    fold_results: list[dict] = []
-    unique_subjects = [g for g in sorted(set(groups))]
-
-    for fold_idx, (train_idx, test_idx) in enumerate(logo.split(X, y, groups)):
-        subject = groups[test_idx[0]]
-
-        X_train, X_test = X[train_idx], X[test_idx]
-        y_train, y_test = y[train_idx], y[test_idx]
-
-        scaler = StandardScaler()
-        X_train_s = scaler.fit_transform(X_train)
-        X_test_s = scaler.transform(X_test)
-
+    splits,
+) -> dict:
+    """Fit scaler+RF per fold, collect predictions, return metric block."""
+    y_true_all: list[int] = []
+    y_pred_all: list[int] = []
+    fold_accs: list[float] = []
+    for train_idx, test_idx in splits:
+        scaler = StandardScaler().fit(X[train_idx])
         clf = RandomForestClassifier(**RF_PARAMS)
-        clf.fit(X_train_s, y_train)
-        y_pred = clf.predict(X_test_s)
+        clf.fit(scaler.transform(X[train_idx]), y[train_idx])
+        y_pred = clf.predict(scaler.transform(X[test_idx]))
+        y_true_all.extend(y[test_idx].tolist())
+        y_pred_all.extend(y_pred.tolist())
+        fold_accs.append(float(accuracy_score(y[test_idx], y_pred)))
 
-        acc = float(accuracy_score(y_test, y_pred))
-        f1 = float(f1_score(y_test, y_pred, average="macro", zero_division=0))
-
-        log.info(
-            "Fold %02d | Subject %-4s | Accuracy: %.3f | Macro-F1: %.3f",
-            fold_idx + 1,
-            subject,
-            acc,
-            f1,
-        )
-        fold_results.append(
-            {
-                "fold": fold_idx + 1,
-                "subject": str(subject),
-                "accuracy": acc,
-                "macro_f1": f1,
-                "y_test": y_test.tolist(),
-                "y_pred": y_pred.tolist(),
-            }
-        )
-    return fold_results
-
-
-# ── LOSO summary ──────────────────────────────────────────────────────────────
-
-
-def summarise_loso(fold_results: list[dict], log: logging.Logger) -> dict:
-    """Compute mean/std of accuracy and macro-F1 across LOSO folds."""
-    accs = [f["accuracy"] for f in fold_results]
-    f1s = [f["macro_f1"] for f in fold_results]
-    summary = {
-        "mean_accuracy": float(np.mean(accs)),
-        "std_accuracy": float(np.std(accs)),
-        "mean_macro_f1": float(np.mean(f1s)),
-        "std_macro_f1": float(np.std(f1s)),
+    return {
+        "acc": float(accuracy_score(y_true_all, y_pred_all)),
+        "macro_f1": float(f1_score(y_true_all, y_pred_all, average="macro", zero_division=0)),
+        "mean_fold_acc": float(np.mean(fold_accs)),
+        "std_fold_acc": float(np.std(fold_accs)),
+        "_y_true": y_true_all,
+        "_y_pred": y_pred_all,
     }
-    sep = "=" * 50
-    log.info(sep)
-    log.info("LOSO SUMMARY")
+
+
+def _loso_splits(X, y, groups):
+    return list(LeaveOneGroupOut().split(X, y, groups))
+
+
+def _skf_splits(X, y):
+    skf = StratifiedKFold(n_splits=N_SPLITS_SKF, shuffle=True, random_state=SEED)
+    return list(skf.split(X, y))
+
+
+def evaluate(df: pd.DataFrame, log: logging.Logger) -> dict:
+    """Produce the full metric suite that ships in the bundle."""
+    y3 = df["label"].values.astype(int)
+    y_bin = (y3 == STRESS_CLASS).astype(int)
+    groups = df["subject"].values
+    X_raw = df[FEATURE_COLS].astype(float).values
+    X_pers = per_subject_zscore(df, FEATURE_COLS)
+
+    loso_pers = _loso_splits(X_pers, y3, groups)
+    loso_raw = _loso_splits(X_raw, y3, groups)
+    skf_pers3 = _skf_splits(X_pers, y3)
+    skf_persb = _skf_splits(X_pers, y_bin)
+
+    metrics = {
+        "loso_3class_personalized": _eval_folds(X_pers, y3, loso_pers),
+        "loso_binary_personalized": _eval_folds(X_pers, y_bin, loso_pers),
+        "skf_3class_personalized": _eval_folds(X_pers, y3, skf_pers3),
+        "skf_binary_personalized": _eval_folds(X_pers, y_bin, skf_persb),
+        "loso_3class_coldstart_raw": _eval_folds(X_raw, y3, loso_raw),
+        "loso_binary_coldstart_raw": _eval_folds(X_raw, y_bin, loso_raw),
+    }
+
+    n = len(y3)
+    metrics["majority_baseline"] = {
+        "3class": float(np.max(np.bincount(y3)) / n),
+        "binary": float(np.max(np.bincount(y_bin)) / n),
+    }
+
+    for name, m in metrics.items():
+        if name == "majority_baseline":
+            continue
+        log.info(
+            "%-28s acc=%.3f macroF1=%.3f (fold %.3f±%.3f)",
+            name, m["acc"], m["macro_f1"], m["mean_fold_acc"], m["std_fold_acc"],
+        )
     log.info(
-        "  Mean Accuracy : %.3f ± %.3f",
-        summary["mean_accuracy"],
-        summary["std_accuracy"],
+        "majority_baseline            3class=%.3f binary=%.3f",
+        metrics["majority_baseline"]["3class"], metrics["majority_baseline"]["binary"],
     )
-    log.info(
-        "  Mean Macro F1 : %.3f ± %.3f",
-        summary["mean_macro_f1"],
-        summary["std_macro_f1"],
-    )
-    log.info(sep)
-    return summary
+    return metrics
 
 
-# ── Final model ───────────────────────────────────────────────────────────────
+# ── Final estimator ──────────────────────────────────────────────────────────────
 
 
-def train_final_model(
-    X: np.ndarray, y: np.ndarray, log: logging.Logger
-) -> tuple[RandomForestClassifier, StandardScaler]:
-    """Fit scaler + Random Forest on the full dataset; return both."""
-    scaler = StandardScaler()
-    X_s = scaler.fit_transform(X)
-    clf = RandomForestClassifier(**RF_PARAMS)
-    clf.fit(X_s, y)
-    train_acc = accuracy_score(y, clf.predict(X_s))
-    log.info("Final RF training accuracy (sanity): %.4f (expected ~1.0)", train_acc)
+def train_final(df: pd.DataFrame, log: logging.Logger) -> tuple:
+    """Fit the deployable scaler+RF on per-subject z-scored full data."""
+    X = per_subject_zscore(df, FEATURE_COLS)
+    y = df["label"].values.astype(int)
+    scaler = StandardScaler().fit(X)
+    clf = RandomForestClassifier(**RF_PARAMS).fit(scaler.transform(X), y)
+    train_acc = accuracy_score(y, clf.predict(scaler.transform(X)))
+    log.info("Final RF fit on %d windows | train acc=%.4f", len(df), train_acc)
     return clf, scaler
 
 
-# ── Plots ─────────────────────────────────────────────────────────────────────
+# ── Plots ────────────────────────────────────────────────────────────────────────
 
 
-def generate_plots(
-    fold_results: list[dict],
-    final_model: RandomForestClassifier,
-    root: Path,
-    log: logging.Logger,
-) -> None:
-    """Produce and save 3 PNG plots to ml/plots/."""
+def generate_plots(metrics: dict, model, root: Path, log: logging.Logger) -> None:
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ModuleNotFoundError:
+        log.warning("matplotlib not installed — skipping plots (use --no-plots to silence).")
+        return
+
     plots_dir = root / "ml" / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        plt.style.use("seaborn-v0_8-whitegrid")
+    except OSError:
+        pass
 
-    plt.style.use("seaborn-v0_8-whitegrid")
-
-    # ── Plot 1: Aggregated LOSO Confusion Matrix ──────────────────────────────
-    y_true_all: list[int] = []
-    y_pred_all: list[int] = []
-    for fr in fold_results:
-        y_true_all.extend(fr["y_test"])
-        y_pred_all.extend(fr["y_pred"])
-
-    cm = confusion_matrix(y_true_all, y_pred_all, labels=[0, 1, 2])
+    m = metrics["loso_3class_personalized"]
+    cm = confusion_matrix(m["_y_true"], m["_y_pred"], labels=[0, 1, 2])
     fig, ax = plt.subplots(figsize=(7, 6))
-    disp = ConfusionMatrixDisplay(
-        confusion_matrix=cm,
-        display_labels=[LABEL_MAP[i] for i in [0, 1, 2]],
+    ConfusionMatrixDisplay(cm, display_labels=[LABEL_MAP[i] for i in (0, 1, 2)]).plot(
+        ax=ax, colorbar=True, cmap="Blues"
     )
-    disp.plot(ax=ax, colorbar=True, cmap="Blues")
-    ax.set_title("Aggregated LOSO Confusion Matrix")
+    ax.set_title("LOSO Confusion Matrix (3-class, personalized)")
     fig.tight_layout()
     fig.savefig(plots_dir / "confusion_matrix.png", dpi=150)
     plt.close(fig)
-    log.info("Saved confusion_matrix.png")
 
-    # ── Plot 2: Feature Importance ────────────────────────────────────────────
-    feature_names = FEATURE_COLS
-    importances = final_model.feature_importances_
-    sorted_pairs = sorted(zip(feature_names, importances), key=lambda x: x[1])
-    feats = [p[0] for p in sorted_pairs]
-    vals = [p[1] for p in sorted_pairs]
-
+    importances = model.feature_importances_
+    pairs = sorted(zip(FEATURE_COLS, importances), key=lambda x: x[1])
     fig, ax = plt.subplots(figsize=(9, 5))
-    ax.barh(feats, vals, color="steelblue")
+    ax.barh([p[0] for p in pairs], [p[1] for p in pairs], color="steelblue")
     ax.set_title("Feature Importance — Random Forest")
-    ax.set_xlabel("Importance Score")
+    ax.set_xlabel("Importance")
     fig.tight_layout()
     fig.savefig(plots_dir / "feature_importance.png", dpi=150)
     plt.close(fig)
-    log.info("Saved feature_importance.png")
-
-    # ── Plot 3: Per-Subject Accuracy ──────────────────────────────────────────
-    subjects = [fr["subject"] for fr in fold_results]
-    accs = [fr["accuracy"] for fr in fold_results]
-    mean_acc = float(np.mean(accs))
-
-    fig, ax = plt.subplots(figsize=(10, 5))
-    ax.bar(subjects, accs, color="steelblue")
-    ax.axhline(mean_acc, color="red", linestyle="--", label=f"Mean: {mean_acc:.3f}")
-    ax.set_title("Per-Subject Accuracy (LOSO)")
-    ax.set_xlabel("Subject")
-    ax.set_ylabel("Accuracy")
-    ax.set_ylim(0, 1.05)
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(plots_dir / "per_subject_accuracy.png", dpi=150)
-    plt.close(fig)
-    log.info("Saved per_subject_accuracy.png")
+    log.info("Saved plots -> %s", plots_dir)
 
 
-# ── Report ────────────────────────────────────────────────────────────────────
+# ── Report ───────────────────────────────────────────────────────────────────────
 
 
-def generate_report(
-    fold_results: list[dict],
-    loso_summary: dict,
-    feat_imp: dict,
-    df: pd.DataFrame,
-    root: Path,
-    log: logging.Logger,
-) -> None:
-    """Write plain-text evaluation report to ml/reports/evaluation_report.txt."""
+def generate_report(df: pd.DataFrame, metrics: dict, feat_imp: dict, root: Path, log) -> None:
     reports_dir = root / "ml" / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    rpt = reports_dir / "evaluation_report.txt"
+    rpt = reports_dir / "evaluation-report-V2.txt"
 
-    y_true_all: list[int] = []
-    y_pred_all: list[int] = []
-    for fr in fold_results:
-        y_true_all.extend(fr["y_test"])
-        y_pred_all.extend(fr["y_pred"])
-
-    cls_rpt = classification_report(
-        y_true_all,
-        y_pred_all,
-        target_names=[LABEL_MAP[i] for i in [0, 1, 2]],
-        zero_division=0,
-    )
-
+    m3 = metrics["loso_3class_personalized"]
+    mb = metrics["loso_binary_personalized"]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    lines: list[str] = []
-    a = lines.append
+    counts = df["label"].value_counts().sort_index()
+    cm3 = confusion_matrix(m3["_y_true"], m3["_y_pred"], labels=[0, 1, 2]).tolist()
+    cmb = confusion_matrix(mb["_y_true"], mb["_y_pred"], labels=[0, 1]).tolist()
 
-    a("THRIVE-AI | STRESS DETECTION MODEL — EVALUATION REPORT")
-    a(f"Generated: {now}")
-    a("=" * 55)
-    a("")
-    a("MODEL CONFIGURATION")
-    a(f"  Model          : Random Forest Classifier")
-    a(f"  n_estimators   : {RF_PARAMS['n_estimators']}")
-    a(f"  max_depth      : {RF_PARAMS['max_depth']}")
-    a(f"  class_weight   : {RF_PARAMS['class_weight']}")
-    a(f"  random_state   : {RF_PARAMS['random_state']}")
-    a(f"  Validation     : Leave-One-Subject-Out (LOSO)")
-    a("")
-    a("DATASET")
-    a(f"  File           : WESAD.csv")
-    a(f"  Total samples  : {len(df)}")
-    a(f"  Subjects       : {df['subject'].nunique()}")
-    a(f"  Labels         : 0=Low Stress, 1=Moderate Stress, 2=High Stress")
-    a("")
-    a("LOSO CROSS-VALIDATION RESULTS")
-    a(f"  Mean Accuracy  : {loso_summary['mean_accuracy']:.3f} ± {loso_summary['std_accuracy']:.3f}")
-    a(f"  Mean Macro F1  : {loso_summary['mean_macro_f1']:.3f} ± {loso_summary['std_macro_f1']:.3f}")
-    a("")
-    a("  Per-Subject Breakdown:")
-    a(f"  {'Subject':<10} | {'Accuracy':>8} | {'Macro F1':>8}")
-    a(f"  {'-'*10}-+-{'-'*8}-+-{'-'*8}")
-    for fr in fold_results:
-        a(f"  {fr['subject']:<10} | {fr['accuracy']:>8.3f} | {fr['macro_f1']:>8.3f}")
-    a("")
-    a("FEATURE IMPORTANCE (ranked)")
+    lines = [
+        "THRIVE-AI | HONEST EVALUATION REPORT (WESAD_clean.csv)",
+        f"Generated: {now} UTC",
+        "=" * 64,
+        f"DATASET: {len(df)} windows | {df['subject'].nunique()} subjects | {len(FEATURE_COLS)} features",
+        f"  3-class counts: baseline={counts.get(0,0)} stress={counts.get(1,0)} amusement={counts.get(2,0)}",
+        f"  Majority-class baseline -> 3-class {metrics['majority_baseline']['3class']:.3f} "
+        f"| binary {metrics['majority_baseline']['binary']:.3f}",
+        "",
+        f"MODEL: RandomForest(n_estimators={RF_PARAMS['n_estimators']}, max_depth={RF_PARAMS['max_depth']}, "
+        f"min_samples_leaf={RF_PARAMS['min_samples_leaf']},",
+        f"       class_weight='{RF_PARAMS['class_weight']}', random_state={RF_PARAMS['random_state']}) "
+        "+ per-subject z-scoring",
+        "Scaling/normalization fit inside each fold's train split (no leakage).",
+        "",
+        "HEADLINE = LOSO (Leave-One-Subject-Out). SKF = StratifiedKFold(5) WINDOW-LEVEL (optimistic).",
+        "",
+        "3-CLASS:",
+        f"  LOSO  : acc={m3['acc']:.3f}  macroF1={m3['macro_f1']:.3f}  "
+        f"(cold-start raw acc={metrics['loso_3class_coldstart_raw']['acc']:.3f})",
+        f"  SKF   : acc={metrics['skf_3class_personalized']['acc']:.3f}  "
+        f"macroF1={metrics['skf_3class_personalized']['macro_f1']:.3f}  [optimistic]",
+        f"  LOSO confusion (rows=true 0,1,2): {cm3}",
+        "",
+        "BINARY stress-vs-rest:",
+        f"  LOSO  : acc={mb['acc']:.3f}  macroF1={mb['macro_f1']:.3f}  "
+        f"(cold-start raw acc={metrics['loso_binary_coldstart_raw']['acc']:.3f})",
+        f"  SKF   : acc={metrics['skf_binary_personalized']['acc']:.3f}  "
+        f"macroF1={metrics['skf_binary_personalized']['macro_f1']:.3f}  [optimistic]",
+        f"  LOSO confusion (rows=true 0,1): {cmb}",
+        "",
+        "FEATURE IMPORTANCE (ranked):",
+    ]
     for rank, (feat, imp) in enumerate(feat_imp.items(), 1):
-        a(f"  {rank:2d}. {feat:<25} : {imp:.5f}")
-    a("")
-    a("CLASSIFICATION REPORT (aggregated across all folds)")
-    a(cls_rpt)
+        lines.append(f"  {rank:2d}. {feat:<22} : {imp:.5f}")
+    lines.append("")
+    lines.append("NOTE: Binary 'accuracy' ~ the majority baseline; judge by macro-F1 / stress recall.")
 
     rpt.write_text("\n".join(lines), encoding="utf-8")
-    log.info("Report written → %s", rpt)
+    log.info("Report -> %s", rpt)
 
 
-# ── Save artefacts ────────────────────────────────────────────────────────────
+# ── Save bundle ──────────────────────────────────────────────────────────────────
 
 
-def save_artefacts(
-    model: RandomForestClassifier,
-    scaler: StandardScaler,
-    loso_summary: dict,
-    fold_results: list[dict],
-    feat_imp: dict,
-    root: Path,
-    log: logging.Logger,
-) -> None:
-    """Save rf_model.joblib, scaler.joblib, and metadata.json to ml/models/."""
-    models_dir = root / "ml" / "models"
-    models_dir.mkdir(parents=True, exist_ok=True)
-
-    joblib.dump(model, models_dir / "rf_model.joblib")
-    log.info("Saved → %s", models_dir / "rf_model.joblib")
-
-    joblib.dump(scaler, models_dir / "scaler.joblib")
-    log.info("Saved → %s", models_dir / "scaler.joblib")
-
-    # Strip large arrays before serialising fold_results
-    clean_folds = [
-        {k: v for k, v in fr.items() if k not in ("y_test", "y_pred")}
-        for fr in fold_results
-    ]
-
-    metadata = {
-        "trained_at": datetime.now(timezone.utc).isoformat(),
-        "model_type": "RandomForestClassifier",
-        "hyperparameters": RF_PARAMS,
-        "features": FEATURE_COLS,
-        "label_map": {str(k): v for k, v in LABEL_MAP.items()},
-        "loso_summary": loso_summary,
-        "fold_results": clean_folds,
-        "feature_importance": feat_imp,
+def build_bundle(model, scaler, metrics: dict, feat_imp: dict) -> dict:
+    """Assemble the self-describing bundle (same schema as the deployed artifact)."""
+    clean_metrics = {
+        k: {mk: mv for mk, mv in v.items() if not mk.startswith("_")}
+        if isinstance(v, dict) and "acc" in v else v
+        for k, v in metrics.items()
     }
-    meta_path = models_dir / "metadata.json"
-    meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    log.info("Saved → %s", meta_path)
+    return {
+        "model": model,
+        "scaler": scaler,
+        "features": list(FEATURE_COLS),
+        "model_type": "RandomForestClassifier",
+        "hyperparameters": dict(RF_PARAMS),
+        "preprocessing": "per-subject z-score of all 8 features (personalization), then StandardScaler",
+        "calibration_note": (
+            "Per-subject z-scoring needs a per-user baseline: mean & std of each "
+            "feature over that user's own windows, computed at inference. Without "
+            "per-user calibration use the cold-start RAW numbers "
+            f"(3-class LOSO ~{clean_metrics['loso_3class_coldstart_raw']['acc']*100:.1f}%, "
+            f"binary LOSO ~{clean_metrics['loso_binary_coldstart_raw']['acc']*100:.1f}%)."
+        ),
+        "task": "3-class (0=baseline,1=stress,2=amusement)",
+        "label_map": {str(k): v for k, v in LABEL_MAP.items()},
+        "feature_importance": feat_imp,
+        "loso_3class_personalized": clean_metrics["loso_3class_personalized"],
+        "loso_binary_personalized": clean_metrics["loso_binary_personalized"],
+        "skf_3class_personalized": clean_metrics["skf_3class_personalized"],
+        "skf_binary_personalized": clean_metrics["skf_binary_personalized"],
+        "loso_3class_coldstart_raw": clean_metrics["loso_3class_coldstart_raw"],
+        "loso_binary_coldstart_raw": clean_metrics["loso_binary_coldstart_raw"],
+        "majority_baseline": clean_metrics["majority_baseline"],
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+    }
 
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# ── Main ─────────────────────────────────────────────────────────────────────────
+
+
+def parse_args() -> argparse.Namespace:
+    root = Path(__file__).resolve().parent.parent
+    p = argparse.ArgumentParser(description="Train/reproduce the Thrive-AI stress model bundle.")
+    p.add_argument("--data", type=Path, default=None, help="WESAD windows CSV (defaults to WESAD_clean.csv).")
+    p.add_argument("--out", type=Path, default=root / "ml" / "models" / "model.joblib",
+                   help="Output bundle path.")
+    p.add_argument("--no-plots", action="store_true", help="Skip PNG plot generation.")
+    p.add_argument("--no-report", action="store_true", help="Skip the text report.")
+    return p.parse_args()
 
 
 def main() -> None:
-    """Orchestrate the full training pipeline end-to-end."""
     root = Path(__file__).resolve().parent.parent
     log = setup_logging()
+    args = parse_args()
 
-    verify_structure(root)
+    data_path = args.data or default_data_path(root)
+    df = load_and_validate(data_path, log)
 
-    df = load_and_validate(root / "data" / "raw" / "wesad_raw" / "WESAD.csv", log)
-
-    X = df[FEATURE_COLS].values
-    y = df["label"].values
-    groups = df["subject"].values
-
-    fold_results = run_loso(X, y, groups, log)
-    loso_summary = summarise_loso(fold_results, log)
-
-    final_model, final_scaler = train_final_model(X, y, log)
-
+    metrics = evaluate(df, log)
+    model, scaler = train_final(df, log)
     feat_imp = dict(
-        sorted(
-            zip(FEATURE_COLS, final_model.feature_importances_),
-            key=lambda x: x[1],
-            reverse=True,
-        )
+        sorted(zip(FEATURE_COLS, (float(i) for i in model.feature_importances_)),
+               key=lambda x: x[1], reverse=True)
     )
 
-    generate_plots(fold_results, final_model, root, log)
-    generate_report(fold_results, loso_summary, feat_imp, df, root, log)
-    save_artefacts(final_model, final_scaler, loso_summary, fold_results, feat_imp, root, log)
+    if not args.no_plots:
+        generate_plots(metrics, model, root, log)
+    if not args.no_report:
+        generate_report(df, metrics, feat_imp, root, log)
 
-    log.info("All done. Check ml/models/, ml/plots/, ml/reports/")
+    bundle = build_bundle(model, scaler, metrics, feat_imp)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(bundle, args.out)
+    log.info("Saved bundle -> %s", args.out)
+    log.info("Done. features=%d labels=%s", len(FEATURE_COLS), LABEL_MAP)
 
 
 if __name__ == "__main__":

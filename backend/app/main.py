@@ -179,15 +179,38 @@ async def health() -> dict:
     model_ok = ml is not None
 
     status = "ok" if (db_ok and model_ok) else "degraded"
+
+    # Real, honest model metrics — read from the artifact bundle, never invented.
+    # LOSO (Leave-One-Subject-Out) is the headline; cold-start = a brand-new user
+    # with no calibration baseline yet.
+    model_block: dict = {
+        "ok": model_ok,
+        "features": ml.features if ml else None,
+        "stress_class": ml.label_map[ml.stress_class] if ml else None,
+    }
+    if ml is not None:
+        m = ml.metrics
+        model_block["metrics"] = {
+            "loso_3class_acc": m.get("loso_3class_personalized", {}).get("acc"),
+            "loso_3class_macro_f1": m.get("loso_3class_personalized", {}).get("macro_f1"),
+            "loso_binary_acc": m.get("loso_binary_personalized", {}).get("acc"),
+            "coldstart_3class_acc": m.get("loso_3class_coldstart_raw", {}).get("acc"),
+            "coldstart_binary_acc": m.get("loso_binary_coldstart_raw", {}).get("acc"),
+            "majority_baseline": m.get("majority_baseline"),
+        }
+        model_block["calibration"] = {
+            "per_user_calibration": settings.PER_USER_CALIBRATION,
+            "min_readings": settings.MIN_CALIBRATION_READINGS,
+        }
+        model_block["disclaimer"] = (
+            "Directional wellness estimate, not a medical diagnosis."
+        )
+
     return {
         "status": status,
         "database": "ok" if db_ok else "down",
         "cache": {"ok": cache_ok, "backend": cache_backend},
-        "model": {
-            "ok": model_ok,
-            "features": ml.features if ml else None,
-            "stress_class": ml.label_map[ml.stress_class] if ml else None,
-        },
+        "model": model_block,
     }
 
 

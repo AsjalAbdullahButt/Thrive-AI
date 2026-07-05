@@ -54,6 +54,17 @@ class Settings(BaseSettings):
     # Safety guardrail: "heuristic" (default) or "distilbert" (future slot)
     SAFETY_MODE: str = "heuristic"
 
+    # Per-user calibration (Phase 2). When ON, /physiological/estimate z-scores
+    # incoming features against the user's own rolling baseline (mean/std of
+    # their last readings) before scaling — the personalization the model was
+    # trained with. OFF by default (dev): every estimate uses the cold-start
+    # StandardScaler path. Needs >= MIN_CALIBRATION_READINGS windows before it
+    # engages; below that a user still gets the honest cold-start estimate.
+    PER_USER_CALIBRATION: bool = False
+    MIN_CALIBRATION_READINGS: int = 20
+    # How many recent feature windows to keep per user for the rolling baseline.
+    CALIBRATION_WINDOW: int = 50
+
     # Symmetric key (base64 Fernet) used to encrypt chat content at rest (flaw
     # #8). Validated below: a provided key must be a valid Fernet key; if absent
     # we auto-generate an EPHEMERAL one in dev (and warn) but REQUIRE it in prod.
@@ -64,9 +75,10 @@ class Settings(BaseSettings):
     ADMIN_API_KEY: str = ""
 
     # Map the model's raw class labels -> the semantic stress_state the chat
-    # layer consumes. CONFIRMED against the trained artifact (model.joblib):
-    # label_map = {0: baseline, 1: stress, 2: amusement}. Exposed as config so it
-    # can be corrected without code changes (master spec 7.1).
+    # layer consumes. The label semantics {0: baseline, 1: stress, 2: amusement}
+    # are validated against the trained artifact by backend/tests/
+    # test_model_contract.py (not confirmed by hand). Exposed as config so the
+    # semantic mapping can be corrected without code changes (master spec 7.1).
     STRESS_STATE_MAP: str = (
         '{"baseline": "calm", "stress": "stressed", "amusement": "amused"}'
     )

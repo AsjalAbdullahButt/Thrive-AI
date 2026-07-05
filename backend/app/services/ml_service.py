@@ -46,6 +46,31 @@ def categorize(estimated_stress: float) -> str:
     return "High"
 
 
+def compute_baseline(
+    windows: list[dict], features: list[str], min_windows: int
+) -> dict[str, dict] | None:
+    """Build a per-user calibration baseline from prior feature windows.
+
+    Returns {feature: {"mean": float, "std": float}} using the sample std
+    (ddof=1) to mirror training-time per-subject z-scoring, or None when there
+    aren't enough windows (< min_windows) to calibrate honestly.
+    """
+    if len(windows) < min_windows:
+        return None
+    baseline: dict[str, dict] = {}
+    for f in features:
+        vals = np.array(
+            [float(w[f]) for w in windows if f in w and w[f] is not None], dtype=float
+        )
+        if vals.size < min_windows:
+            return None  # incomplete history for this feature — don't calibrate
+        baseline[f] = {
+            "mean": float(vals.mean()),
+            "std": float(vals.std(ddof=1)) if vals.size > 1 else 0.0,
+        }
+    return baseline
+
+
 def _default_state(label: str) -> str:
     """Heuristic fallback when a label isn't in the configured state map."""
     low = label.lower()
@@ -84,6 +109,24 @@ class MLService:
         self.scaler = bundle.get("scaler")
         # Feature order is read from the artifact, in order — never assumed.
         self.features: list[str] = list(bundle["features"])
+
+        # Headline evaluation metrics carried in the bundle — surfaced by /health
+        # so operators see the model's *honest* (LOSO) accuracy, not a guess.
+        # Read straight from the artifact; never fabricated here.
+        self.metrics: dict = {
+            k: bundle[k]
+            for k in (
+                "loso_3class_personalized",
+                "loso_binary_personalized",
+                "skf_3class_personalized",
+                "skf_binary_personalized",
+                "loso_3class_coldstart_raw",
+                "loso_binary_coldstart_raw",
+                "majority_baseline",
+            )
+            if k in bundle
+        }
+        self.calibration_note: str = bundle.get("calibration_note", "")
         self.label_map: dict[int, str] = {
             int(k): v for k, v in bundle["label_map"].items()
         }
@@ -130,10 +173,20 @@ class MLService:
             type(self.model).__name__,
         )
 
-    def predict(self, features: dict) -> dict:
+    def predict(
+        self, features: dict, baseline: dict[str, dict] | None = None
+    ) -> dict:
         """Run inference on a single feature dict.
 
-        Returns {estimated_stress, stress_category, probabilities}.
+        `baseline`, when given, is the caller-supplied per-user calibration
+        baseline: {feature: {"mean": float, "std": float}} computed from that
+        user's own prior windows. When present we z-score the raw feature vector
+        against it *before* the bundle's StandardScaler — mirroring the
+        per-subject z-scoring the model was trained with (see `preprocessing`).
+        When absent we use the documented cold-start path (raw -> StandardScaler),
+        so `predict(features)` is byte-for-byte the pre-calibration behavior.
+
+        Returns {estimated_stress, stress_category, probabilities, ..., calibrated}.
         Raises ValueError (fail loudly) if the input doesn't match the contract.
         """
         missing = [f for f in self.features if f not in features or features[f] is None]
@@ -150,9 +203,13 @@ class MLService:
         except (TypeError, ValueError) as e:
             raise ValueError(f"Non-numeric feature value: {e}") from e
 
-        # FYP-2 hook: per-user calibration would z-score `vector` against the
-        # user's own baseline (mean/std of their prior windows) before scaling.
-        # Cold-start path: apply the bundle's StandardScaler to raw features.
+        # Per-user calibration hook: z-score against the user's own baseline
+        # (mean/std of their prior windows) before scaling. Cold-start path when
+        # no baseline: apply the bundle's StandardScaler to the raw vector.
+        calibrated = baseline is not None
+        if calibrated:
+            vector = self._apply_baseline(vector, baseline)
+
         t0 = time.perf_counter()
         x = self.scaler.transform(vector) if self.scaler is not None else vector
         proba = self.model.predict_proba(x)[0]
@@ -179,7 +236,24 @@ class MLService:
             "probabilities": probabilities,
             "stress_state": stress_state,
             "confidence": confidence,
+            "calibrated": calibrated,
         }
+
+    def _apply_baseline(
+        self, vector: np.ndarray, baseline: dict[str, dict]
+    ) -> np.ndarray:
+        """Z-score `vector` (1x8, in self.features order) against a per-user
+        baseline. A feature missing from the baseline, or with a non-positive
+        std, is left unscaled (divide-by-1) so calibration can never blow up or
+        invent signal from a degenerate baseline."""
+        means = np.array(
+            [float(baseline.get(f, {}).get("mean", 0.0)) for f in self.features]
+        )
+        stds = np.array(
+            [float(baseline.get(f, {}).get("std", 0.0)) for f in self.features]
+        )
+        stds = np.where(stds > 1e-9, stds, 1.0)
+        return (vector - means) / stds
 
 
 _singleton: MLService | None = None

@@ -105,6 +105,11 @@ class WesadStreamCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            'Directional wellness estimate — not a medical diagnosis.',
+            style: AppTypography.caption.copyWith(color: AppColors.textLight),
+          ),
         ],
       ),
     );

@@ -24,6 +24,9 @@ class EstimateResponse(BaseModel):
     # Argmax class -> semantic state ({calm|stressed|amused}) + its probability.
     stress_state: str
     confidence: float
+    # True when the estimate used the caller's per-user calibration baseline
+    # (PER_USER_CALIBRATION on + enough prior readings); False = cold-start.
+    calibrated: bool = False
 
 
 class ReadingOut(BaseModel):
