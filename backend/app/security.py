@@ -5,6 +5,7 @@ against bcrypt 5.x on Python 3.14 — the `__about__` probe and 72-byte handling
 fail — so we call bcrypt ourselves.) bcrypt only considers the first 72 bytes,
 so we truncate explicitly, which is standard practice.
 """
+
 from __future__ import annotations
 
 import time
@@ -54,26 +55,59 @@ def create_access_token(subject: str) -> str:
     expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     # jti enables server-side revocation (logout denylist); iat is the issue time.
     payload = {"sub": subject, "exp": expire, "iat": now, "jti": uuid.uuid4().hex}
-    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
+    return str(jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG))
 
 
 _REFRESH_TYPE = "refresh"
 REFRESH_TOKEN_EXPIRE_DAYS = 30
+# Family-revocation counter lives one refresh lifetime (+ slack) in the cache.
+_REFRESH_GEN_TTL_SECONDS = (REFRESH_TOKEN_EXPIRE_DAYS + 1) * 24 * 60 * 60
 
 
-def create_refresh_token(subject: str) -> str:
+def create_refresh_token(subject: str, generation: int = 0) -> str:
     """Long-lived token exchangeable (only) at /auth/refresh for a new pair.
     Distinguished from access tokens by the `type` claim; carries its own jti so
-    it can be revoked/rotated through the existing denylist."""
+    it can be revoked/rotated through the existing denylist. The `gen` claim ties
+    it to the user's current refresh *family* — bumping the family (on detected
+    reuse) invalidates every outstanding refresh token at once."""
     now = utcnow()
     payload = {
         "sub": subject,
         "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         "iat": now,
         "type": _REFRESH_TYPE,
+        "gen": int(generation),
         "jti": uuid.uuid4().hex,
     }
-    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
+    return str(jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG))
+
+
+def refresh_gen_key(user_id: str) -> str:
+    return f"refresh_gen:{user_id}"
+
+
+async def refresh_generation(cache: CacheClient, user_id: str) -> int:
+    """The user's current refresh-family generation (0 until first revoked)."""
+    val = await cache.get_json(refresh_gen_key(user_id))
+    try:
+        return int(val or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+async def issue_refresh_token(cache: CacheClient, user_id: str) -> str:
+    """Mint a refresh token stamped with the user's current family generation."""
+    gen = await refresh_generation(cache, user_id)
+    return create_refresh_token(user_id, generation=gen)
+
+
+async def revoke_refresh_family(cache: CacheClient, user_id: str) -> int:
+    """Invalidate ALL of a user's outstanding refresh tokens by advancing their
+    family generation. Called on detected refresh-token reuse (theft signal).
+    Returns the new generation."""
+    new_gen = await refresh_generation(cache, user_id) + 1
+    await cache.set_json(refresh_gen_key(user_id), new_gen, _REFRESH_GEN_TTL_SECONDS)
+    return new_gen
 
 
 def decode_refresh_claims(token: str) -> dict:
@@ -84,7 +118,7 @@ def decode_refresh_claims(token: str) -> dict:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(
+        payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
@@ -102,7 +136,7 @@ def _decode_claims(token: str) -> dict:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(
+        payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
@@ -117,14 +151,14 @@ def _decode_claims(token: str) -> dict:
 
 def decode_token(token: str) -> str:
     """Return the subject (user_id) from a valid token, else raise 401."""
-    return _decode_claims(token)["sub"]
+    return str(_decode_claims(token)["sub"])
 
 
 def get_bearer_token(
     creds: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> str:
     """Dependency that yields the raw bearer token (used by /auth/logout)."""
-    return creds.credentials
+    return str(creds.credentials)
 
 
 _RESET_PURPOSE = "pwreset"
@@ -142,7 +176,7 @@ def create_reset_token(subject: str, minutes: int = 15) -> str:
         "purpose": _RESET_PURPOSE,
         "jti": uuid.uuid4().hex,
     }
-    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG)
+    return str(jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALG))
 
 
 def decode_reset_token(token: str) -> str:
@@ -152,7 +186,7 @@ def decode_reset_token(token: str) -> str:
         detail="This reset link is invalid or has expired. Please request a new code.",
     )
     try:
-        payload = jwt.decode(
+        payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
@@ -170,9 +204,7 @@ async def revoke_token(token: str, cache: CacheClient) -> None:
     it is durable across processes/workers. This is an accepted FYP limitation.
     """
     try:
-        claims = jwt.decode(
-            token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
-        )
+        claims = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG])
     except JWTError:
         return  # already invalid — nothing to revoke
     jti = claims.get("jti")

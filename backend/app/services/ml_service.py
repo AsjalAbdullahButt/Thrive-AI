@@ -21,6 +21,7 @@ Calibration note (from the artifact): peak accuracy needs per-subject z-scoring
 cold-start path: apply the bundle's StandardScaler to the raw feature vector.
 A per-user calibration hook is marked below for future work.
 """
+
 from __future__ import annotations
 
 import logging
@@ -84,9 +85,7 @@ def _default_state(label: str) -> str:
 
 
 class MLService:
-    def __init__(
-        self, model_path: str | Path, state_map: dict[str, str] | None = None
-    ):
+    def __init__(self, model_path: str | Path, state_map: dict[str, str] | None = None):
         model_path = Path(model_path)
         if not model_path.exists():
             raise FileNotFoundError(f"Model artifact not found: {model_path}")
@@ -173,9 +172,7 @@ class MLService:
             type(self.model).__name__,
         )
 
-    def predict(
-        self, features: dict, baseline: dict[str, dict] | None = None
-    ) -> dict:
+    def predict(self, features: dict, baseline: dict[str, dict] | None = None) -> dict:
         """Run inference on a single feature dict.
 
         `baseline`, when given, is the caller-supplied per-user calibration
@@ -197,9 +194,7 @@ class MLService:
             )
 
         try:
-            vector = np.array(
-                [[float(features[f]) for f in self.features]], dtype=float
-            )
+            vector = np.array([[float(features[f]) for f in self.features]], dtype=float)
         except (TypeError, ValueError) as e:
             raise ValueError(f"Non-numeric feature value: {e}") from e
 
@@ -207,7 +202,7 @@ class MLService:
         # (mean/std of their prior windows) before scaling. Cold-start path when
         # no baseline: apply the bundle's StandardScaler to the raw vector.
         calibrated = baseline is not None
-        if calibrated:
+        if baseline is not None:
             vector = self._apply_baseline(vector, baseline)
 
         t0 = time.perf_counter()
@@ -253,7 +248,7 @@ class MLService:
             [float(baseline.get(f, {}).get("std", 0.0)) for f in self.features]
         )
         stds = np.where(stds > 1e-9, stds, 1.0)
-        return (vector - means) / stds
+        return np.asarray((vector - means) / stds, dtype=float)
 
 
 _singleton: MLService | None = None

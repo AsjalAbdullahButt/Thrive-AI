@@ -5,6 +5,7 @@ SAME transaction as the ChatInteraction. The message excerpt is encrypted at res
 (reuses the Phase 4 EncryptedText type); confidence/timestamps stay queryable.
 This is the escalation/audit hook surfaced by GET /admin/safety-events.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -21,9 +22,7 @@ from .base import Base
 class SafetyEvent(Base):
     __tablename__ = "safety_events"
 
-    event_id: Mapped[str] = mapped_column(
-        CHAR(36), primary_key=True, default=new_uuid
-    )
+    event_id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
         CHAR(36),
         ForeignKey("users.user_id", ondelete="CASCADE"),
@@ -36,9 +35,7 @@ class SafetyEvent(Base):
         nullable=False,
         index=True,
     )
-    timestamp: Mapped[datetime] = mapped_column(
-        TIMESTAMP, nullable=False, default=utcnow
-    )
+    timestamp: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, default=utcnow)
     crisis_confidence: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False)
     # Encrypted at rest — same key/type as chat content.
     message_excerpt: Mapped[str] = mapped_column(EncryptedText, nullable=False)

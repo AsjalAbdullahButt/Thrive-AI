@@ -1,4 +1,5 @@
 """Session lifecycle: start, end, list, detail. All ownership-enforced."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
@@ -78,14 +79,18 @@ async def list_sessions(
     db: AsyncSession = Depends(get_db),
 ) -> list[Session]:
     rows = (
-        await db.execute(
-            select(Session)
-            .where(Session.user_id == current.user_id)
-            .order_by(Session.start_time.desc())
-            .limit(limit)
-            .offset(offset)
+        (
+            await db.execute(
+                select(Session)
+                .where(Session.user_id == current.user_id)
+                .order_by(Session.start_time.desc())
+                .limit(limit)
+                .offset(offset)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 

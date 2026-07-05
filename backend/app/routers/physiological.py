@@ -1,4 +1,5 @@
 """Physiological: run the model + persist a reading, and list readings."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -81,7 +82,9 @@ async def estimate(
         await cache.set_json(buf_key, buffer, CALIB_BUFFER_TTL_SECONDS)
 
     # Derive HRV fields from the feature vector if not explicitly provided.
-    hrv_rmssd = body.hrv_rmssd if body.hrv_rmssd is not None else body.features.get("rmssd")
+    hrv_rmssd = (
+        body.hrv_rmssd if body.hrv_rmssd is not None else body.features.get("rmssd")
+    )
     hrv_sdnn = body.hrv_sdnn if body.hrv_sdnn is not None else body.features.get("sdnn")
 
     reading = PhysiologicalReading(
@@ -124,10 +127,14 @@ async def session_readings(
 ) -> list[PhysiologicalReading]:
     await get_owned_session(db, session_id, current.user_id)
     rows = (
-        await db.execute(
-            select(PhysiologicalReading)
-            .where(PhysiologicalReading.session_id == session_id)
-            .order_by(PhysiologicalReading.timestamp.asc())
+        (
+            await db.execute(
+                select(PhysiologicalReading)
+                .where(PhysiologicalReading.session_id == session_id)
+                .order_by(PhysiologicalReading.timestamp.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)

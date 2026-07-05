@@ -1,4 +1,5 @@
 """`users` table — accounts. Passwords stored as salted bcrypt hashes only."""
+
 from __future__ import annotations
 
 from datetime import date, datetime

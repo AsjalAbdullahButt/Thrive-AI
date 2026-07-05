@@ -1,4 +1,5 @@
 """Small shared helpers used across the app."""
+
 from __future__ import annotations
 
 import uuid

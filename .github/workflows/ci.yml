@@ -44,10 +44,13 @@ jobs:
       - name: Run test suite (coverage gate >= 70%)
         working-directory: backend
         run: python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=70
-      - name: Dependency vulnerability audit (report-only)
+      - name: Dependency vulnerability audit (enforcing)
         run: |
           pip install pip-audit
-          pip-audit -r backend/requirements.txt || true
+          # Fails the build on any known vulnerability. Triage findings by
+          # pinning/upgrading the offending dep, or add a reviewed --ignore-vuln
+          # <ID> with a justification comment here.
+          pip-audit -r backend/requirements.txt
 
   flutter:
     name: Flutter (analyze + test)

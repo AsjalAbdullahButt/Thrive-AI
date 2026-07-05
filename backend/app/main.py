@@ -4,6 +4,7 @@ Startup: load the ML bundle once, connect the cache (Redis or in-process), and
 build the safety guardrail — all stored on app.state. CORS is enabled for the
 Flutter dev origins. /health reports DB + cache + model status.
 """
+
 from __future__ import annotations
 
 import logging

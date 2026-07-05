@@ -1,4 +1,5 @@
 """Shared FastAPI dependencies and small ownership helpers."""
+
 from __future__ import annotations
 
 from fastapi import HTTPException, Request, status
@@ -23,9 +24,7 @@ def get_guardrail(request: Request) -> SafetyGuardrail:
     return request.app.state.guardrail
 
 
-async def get_owned_session(
-    db: AsyncSession, session_id: str, user_id: str
-) -> Session:
+async def get_owned_session(db: AsyncSession, session_id: str, user_id: str) -> Session:
     """Return the session if it belongs to user_id, else 404 (no leak of others')."""
     session = (
         await db.execute(select(Session).where(Session.session_id == session_id))

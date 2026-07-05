@@ -67,6 +67,35 @@ async def test_refresh_rotation(client):
     assert res.status_code == 401
 
 
+async def test_refresh_reuse_detection_revokes_family(client):
+    """Reusing an already-rotated refresh token (theft signal) burns the whole
+    family: the reused token AND the freshly-issued one both stop working."""
+    await register(client, "reuse@example.com")
+    body = await login(client, "reuse@example.com")
+    old_refresh = body["refresh_token"]
+
+    # Legit rotation -> a new pair; old token is now revoked.
+    rotated = (
+        await client.post("/auth/refresh", json={"refresh_token": old_refresh})
+    ).json()
+    new_refresh = rotated["refresh_token"]
+
+    # Attacker replays the OLD (already-rotated) refresh token.
+    reuse = await client.post("/auth/refresh", json={"refresh_token": old_refresh})
+    assert reuse.status_code == 401
+
+    # Family revoked: even the legitimately-rotated token is now rejected.
+    after = await client.post("/auth/refresh", json={"refresh_token": new_refresh})
+    assert after.status_code == 401
+
+    # Recovery: a fresh login issues a token in the new family that works.
+    body2 = await login(client, "reuse@example.com")
+    ok = await client.post(
+        "/auth/refresh", json={"refresh_token": body2["refresh_token"]}
+    )
+    assert ok.status_code == 200
+
+
 async def test_refresh_token_is_not_an_access_token(client):
     await register(client, "e@example.com")
     body = await login(client, "e@example.com")

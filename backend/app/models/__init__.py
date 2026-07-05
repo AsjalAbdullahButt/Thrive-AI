@@ -1,4 +1,5 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
+
 from .base import Base
 from .chat_interaction import ChatInteraction
 from .physiological_reading import PhysiologicalReading

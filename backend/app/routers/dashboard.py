@@ -1,4 +1,5 @@
 """Dashboard: one aggregated payload computed from the user's real readings."""
+
 from __future__ import annotations
 
 from datetime import timedelta

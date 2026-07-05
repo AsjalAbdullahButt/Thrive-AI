@@ -4,6 +4,7 @@ Tries to connect to Redis on startup. If Redis is unreachable, it transparently
 falls back to an in-process TTL dict so the app keeps working (Policy 4). The
 public interface (`get_json` / `set_json` / `ping`) is identical either way.
 """
+
 from __future__ import annotations
 
 import json
@@ -19,7 +20,7 @@ logger = logging.getLogger("thrive-ai.cache")
 class CacheClient:
     def __init__(self, redis_url: str):
         self._redis_url = redis_url
-        self._redis = None  # redis.asyncio client when connected
+        self._redis: Any = None  # redis.asyncio client when connected
         self._memory: dict[str, tuple[float, str]] = {}  # key -> (expiry_ts, json)
         self.backend = "uninitialized"
 

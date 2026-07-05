@@ -15,6 +15,7 @@ Three concerns, one module (Phase 6):
 * Error tracking — Sentry, initialised ONLY when SENTRY_DSN is set AND the SDK
   is installed. A no-op otherwise, so the app runs fine without it.
 """
+
 from __future__ import annotations
 
 import json

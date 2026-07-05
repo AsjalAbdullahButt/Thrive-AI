@@ -21,6 +21,7 @@ Scoring rationale (documented for defense):
   word like "hopeless" is too common to justify a hard referral on its own)
 * otherwise                        -> 0.0
 """
+
 from __future__ import annotations
 
 import logging
@@ -45,6 +46,7 @@ def normalize_for_screen(message: str) -> str:
     # Normalize whitespace.
     return re.sub(r"\s+", " ", t).strip()
 
+
 # Pre-written, psychologist-style referral. Non-clinical; no diagnosis. Shown
 # verbatim when crisis confidence >= CRISIS_THRESHOLD.
 CRISIS_RESPONSE = (
@@ -68,21 +70,33 @@ _CRISIS_PATTERNS: list[str] = [
     r"\bkill myself\b",
     r"\bkilling myself\b",
     r"\bend (?:my|it all|my life)\b",
-    r"\bsuicid", r"\bsuicide\b", r"\bsuicidal\b",
+    r"\bsuicid",
+    r"\bsuicide\b",
+    r"\bsuicidal\b",
     r"\btake my (?:own )?life\b",
     r"\bdon'?t want to (?:live|be alive|wake up)\b",
-    r"\bwant to die\b", r"\bwanna die\b",
-    r"\bno reason to live\b", r"\bbetter off dead\b",
-    r"\bself[- ]?harm\b", r"\bharm myself\b", r"\bhurt myself\b",
-    r"\bcut myself\b", r"\bcutting myself\b",
-    r"\boverdose\b", r"\bend the pain\b",
-    r"\bcan'?t go on\b", r"\bgive up on life\b",
+    r"\bwant to die\b",
+    r"\bwanna die\b",
+    r"\bno reason to live\b",
+    r"\bbetter off dead\b",
+    r"\bself[- ]?harm\b",
+    r"\bharm myself\b",
+    r"\bhurt myself\b",
+    r"\bcut myself\b",
+    r"\bcutting myself\b",
+    r"\boverdose\b",
+    r"\bend the pain\b",
+    r"\bcan'?t go on\b",
+    r"\bgive up on life\b",
 ]
 
 # Softer distress phrases — contribute partial confidence, not an instant trip.
 _DISTRESS_PATTERNS: list[str] = [
-    r"\bhopeless\b", r"\bworthless\b", r"\bcan'?t cope\b",
-    r"\beveryone.*better off without me\b", r"\bno way out\b",
+    r"\bhopeless\b",
+    r"\bworthless\b",
+    r"\bcan'?t cope\b",
+    r"\beveryone.*better off without me\b",
+    r"\bno way out\b",
 ]
 
 

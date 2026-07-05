@@ -3,6 +3,7 @@
 All values here are *computed* from real stored readings — never canned. When
 there's no data, callers return explicit empty states rather than fabricating.
 """
+
 from __future__ import annotations
 
 

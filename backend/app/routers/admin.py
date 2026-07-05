@@ -6,6 +6,7 @@ invisible; a missing or wrong key also returns 404 so the endpoint's existence
 is never revealed. The key is compared with secrets.compare_digest (constant
 time). message_excerpt is decrypted transparently on read for the operator.
 """
+
 from __future__ import annotations
 
 import secrets
@@ -43,12 +44,16 @@ async def safety_events(
 ) -> list[dict]:
     """Most-recent crisis events (decrypted excerpts) for escalation/audit."""
     rows = (
-        await db.execute(
-            select(SafetyEvent)
-            .order_by(SafetyEvent.timestamp.desc())
-            .limit(max(1, min(limit, 1000)))
+        (
+            await db.execute(
+                select(SafetyEvent)
+                .order_by(SafetyEvent.timestamp.desc())
+                .limit(max(1, min(limit, 1000)))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         {
             "event_id": e.event_id,

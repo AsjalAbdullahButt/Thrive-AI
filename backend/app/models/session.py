@@ -1,4 +1,5 @@
 """`sessions` table — a wellness check-in with pre/post stress + mood."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -20,9 +21,7 @@ if TYPE_CHECKING:
 class Session(Base):
     __tablename__ = "sessions"
 
-    session_id: Mapped[str] = mapped_column(
-        CHAR(36), primary_key=True, default=new_uuid
-    )
+    session_id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
         CHAR(36),
         ForeignKey("users.user_id", ondelete="CASCADE"),

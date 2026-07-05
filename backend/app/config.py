@@ -1,4 +1,5 @@
 """Application settings, read from environment / .env via pydantic-settings."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -153,9 +154,7 @@ class Settings(BaseSettings):
         if self.ENV == "prod":
             dev_markers = ("localhost", "127.0.0.1", "10.0.2.2")
             insecure = [
-                o
-                for o in self.cors_origins_list
-                if any(m in o for m in dev_markers)
+                o for o in self.cors_origins_list if any(m in o for m in dev_markers)
             ]
             if insecure:
                 raise ValueError(
@@ -198,4 +197,6 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # Required fields (DATABASE_URL, JWT_SECRET) are supplied from the
+    # environment / .env by pydantic-settings, which mypy can't see.
+    return Settings()  # type: ignore[call-arg]

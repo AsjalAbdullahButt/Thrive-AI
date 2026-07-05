@@ -1,4 +1,5 @@
 """`chat_interactions` table — one user/AI exchange with safety metadata."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -28,9 +29,7 @@ class ChatInteraction(Base):
         nullable=False,
         index=True,
     )
-    timestamp: Mapped[datetime] = mapped_column(
-        TIMESTAMP, nullable=False, default=utcnow
-    )
+    timestamp: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, default=utcnow)
     # Encrypted at rest (flaw #8); columns remain TEXT, ciphertext on disk,
     # plaintext to the authenticated owner via the EncryptedText type decorator.
     user_message: Mapped[str] = mapped_column(EncryptedText, nullable=False)

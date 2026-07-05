@@ -9,13 +9,18 @@ daily cap is hit, or the call errors, it falls back to a warm templated reply
 Guardrails baked into the system prompt: non-clinical wellness companion, never
 diagnoses, never recommends medication.
 """
+
 from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from ..config import get_settings
 from ..observability import inc
+
+if TYPE_CHECKING:
+    from ..redis_client import CacheClient
 
 logger = logging.getLogger("thrive-ai.llm")
 
@@ -28,7 +33,7 @@ def _quota_key(user_id: str) -> str:
     return f"llm_quota:{user_id}:{today.isoformat()}"
 
 
-async def _llm_quota_exceeded(cache, user_id: str | None) -> bool:
+async def _llm_quota_exceeded(cache: CacheClient | None, user_id: str | None) -> bool:
     """True if the user has hit the daily LLM cap (flaw #11). Best-effort: no
     cache or no user_id => not limited. Uses the existing CacheClient (Redis or
     in-process); the get-then-set increment is non-atomic, which is acceptable
@@ -42,13 +47,14 @@ async def _llm_quota_exceeded(cache, user_id: str | None) -> bool:
     return int(used or 0) >= cap
 
 
-async def _bump_llm_quota(cache, user_id: str | None) -> None:
+async def _bump_llm_quota(cache: CacheClient | None, user_id: str | None) -> None:
     """Increment the user's daily LLM call counter (TTL 24h)."""
     if cache is None or not user_id:
         return
     key = _quota_key(user_id)
     used = await cache.get_json(key)
     await cache.set_json(key, int(used or 0) + 1, _QUOTA_TTL_SECONDS)
+
 
 # Local CBT wellness-script library — used as the fallback and as the source of
 # `technique_delivered`. These are real, standard self-help techniques.
@@ -90,9 +96,7 @@ CBT_SCRIPTS: dict[str, str] = {
 # Tone guidance + a templated fallback technique per stress_state. The fallback
 # is used whenever the LLM key is missing or the call fails — chat never 500s.
 _STATE_GUIDANCE: dict[str, str] = {
-    "calm": (
-        "calm: affirm and reinforce healthy habits, keep it light and encouraging."
-    ),
+    "calm": ("calm: affirm and reinforce healthy habits, keep it light and encouraging."),
     "amused": (
         "amused/positive arousal: match the positive energy, encourage savoring it."
     ),
@@ -100,9 +104,7 @@ _STATE_GUIDANCE: dict[str, str] = {
         "stressed: lead with grounding and validation, offer ONE concrete "
         "non-clinical technique (e.g. paced breathing), keep replies short and warm."
     ),
-    "unknown": (
-        "unknown: be supportive and ask a gentle check-in question."
-    ),
+    "unknown": ("unknown: be supportive and ask a gentle check-in question."),
 }
 
 _STATE_FALLBACK: dict[str, tuple[str, str | None]] = {
@@ -156,7 +158,7 @@ async def generate_grounded_reply(
     confidence: float,
     *,
     user_id: str | None = None,
-    cache=None,
+    cache: CacheClient | None = None,
 ) -> tuple[str, str | None]:
     """Return (assistant_text, technique) grounded by the model's stress_state.
 
@@ -190,7 +192,9 @@ async def generate_grounded_reply(
             messages=[{"role": "user", "content": message}],
         )
         text = "".join(
-            block.text for block in resp.content if getattr(block, "type", "") == "text"
+            getattr(block, "text", "")
+            for block in resp.content
+            if getattr(block, "type", "") == "text"
         ).strip()
         if not text:
             raise ValueError("Empty completion from provider")
@@ -207,5 +211,3 @@ async def generate_grounded_reply(
         )
         inc("thrive_llm_calls_total", result="fallback")
         return _STATE_FALLBACK[state]
-
-

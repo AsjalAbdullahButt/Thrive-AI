@@ -3,6 +3,7 @@
 The Random Forest decides the user's stress *context*; the LLM phrases the
 support. Every turn is screened for crisis content BEFORE the LLM is ever called.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -134,9 +135,7 @@ async def _process_turn(
     the model's TypeDecorator). Otherwise call the grounded LLM (graceful
     fallback, never raises) and persist. Returns (reply, flagged).
     """
-    stress_at_time = (
-        Decimal(str(confidence)) if stress_state == "stressed" else None
-    )
+    stress_at_time = Decimal(str(confidence)) if stress_state == "stressed" else None
 
     crisis_conf = guardrail.screen(message)
     if crisis_conf >= CRISIS_THRESHOLD:
@@ -230,10 +229,14 @@ async def chat_history(
 ) -> list[ChatInteraction]:
     await get_owned_session(db, session_id, current.user_id)
     rows = (
-        await db.execute(
-            select(ChatInteraction)
-            .where(ChatInteraction.session_id == session_id)
-            .order_by(ChatInteraction.timestamp.asc())
+        (
+            await db.execute(
+                select(ChatInteraction)
+                .where(ChatInteraction.session_id == session_id)
+                .order_by(ChatInteraction.timestamp.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)

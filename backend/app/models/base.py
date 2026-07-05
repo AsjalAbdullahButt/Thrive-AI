@@ -1,4 +1,5 @@
 """Declarative base for all ORM models. InnoDB + utf8mb4 by default."""
+
 from __future__ import annotations
 
 from sqlalchemy.orm import DeclarativeBase

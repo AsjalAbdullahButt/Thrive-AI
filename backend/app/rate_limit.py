@@ -12,6 +12,7 @@ graceful degradation (Policy 6); in PROD a reachable Redis is REQUIRED and
 enforced at startup (``main.require_durable_state``) — the app refuses to boot
 if the limiter is not Redis-backed.
 """
+
 from __future__ import annotations
 
 import logging
@@ -47,9 +48,7 @@ def _safe_subject(token: str) -> str | None:
     expired token simply falls through to IP-based keying."""
     settings = get_settings()
     try:
-        payload = jwt.decode(
-            token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
-        )
+        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG])
     except JWTError:
         return None
     sub = payload.get("sub")
@@ -75,9 +74,7 @@ def _limiter_storage_uri() -> str | None:
         try:
             import redis
 
-            client = redis.Redis.from_url(
-                url, socket_connect_timeout=1, socket_timeout=1
-            )
+            client = redis.Redis.from_url(url, socket_connect_timeout=1, socket_timeout=1)
             client.ping()
             client.close()
             logger.info("Rate limiting backed by Redis at %s", url)
@@ -89,9 +86,7 @@ def _limiter_storage_uri() -> str | None:
                 str(e)[:120],
             )
     else:
-        logger.warning(
-            "REDIS_URL not set — rate limits are per-process (in-memory)."
-        )
+        logger.warning("REDIS_URL not set — rate limits are per-process (in-memory).")
     return None
 
 
@@ -109,13 +104,9 @@ def is_redis_backed() -> bool:
     return _storage_uri is not None
 
 
-def rate_limit_exceeded_handler(
-    request: Request, exc: RateLimitExceeded
-) -> JSONResponse:
+def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
     """Return HTTP 429 with the exact message the Flutter ApiClient renders."""
-    logger.info(
-        "Rate limit hit on %s by %s", request.url.path, rate_limit_key(request)
-    )
+    logger.info("Rate limit hit on %s by %s", request.url.path, rate_limit_key(request))
     return JSONResponse(
         status_code=429,
         content={"detail": "Too many requests. Please slow down and try again."},

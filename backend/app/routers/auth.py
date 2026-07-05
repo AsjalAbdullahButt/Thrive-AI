@@ -1,4 +1,5 @@
 """Authentication: register, login (JWT), Google Sign-In, and current-user."""
+
 from __future__ import annotations
 
 import logging
@@ -42,13 +43,15 @@ from ..schemas.auth import (
 )
 from ..security import (
     create_access_token,
-    create_refresh_token,
     create_reset_token,
     decode_refresh_claims,
     decode_reset_token,
     get_bearer_token,
     get_current_user,
     hash_password,
+    issue_refresh_token,
+    refresh_generation,
+    revoke_refresh_family,
     revoke_token,
     revoked_key,
     verify_password,
@@ -61,6 +64,7 @@ _OTP_TTL_SECONDS = 10 * 60
 
 def _otp_key(email: str) -> str:
     return f"pwreset_otp:{email}"
+
 
 logger = logging.getLogger("thrive-ai.auth")
 
@@ -98,7 +102,10 @@ async def register(
 @router.post("/login", response_model=Token)
 @limiter.limit(LOGIN_LIMIT)
 async def login(
-    request: Request, body: UserLogin, db: AsyncSession = Depends(get_db)
+    request: Request,
+    body: UserLogin,
+    db: AsyncSession = Depends(get_db),
+    cache: CacheClient = Depends(get_cache),
 ) -> Token:
     # Brute-force control: LOGIN_LIMIT (5/min per IP) is enforced by the
     # @limiter.limit decorator above (Phase 1) — no per-account lockout needed.
@@ -115,7 +122,7 @@ async def login(
     await db.refresh(user)
     return Token(
         access_token=create_access_token(user.user_id),
-        refresh_token=create_refresh_token(user.user_id),
+        refresh_token=await issue_refresh_token(cache, user.user_id),
         user=UserOut.model_validate(user),
     )
 
@@ -123,7 +130,10 @@ async def login(
 @router.post("/google", response_model=GoogleAuthResponse)
 @limiter.limit(GOOGLE_LIMIT)
 async def google_auth(
-    request: Request, body: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
+    request: Request,
+    body: GoogleAuthRequest,
+    db: AsyncSession = Depends(get_db),
+    cache: CacheClient = Depends(get_cache),
 ) -> GoogleAuthResponse:
     """Verify a Google ID token, upsert the user, and issue the app JWT.
 
@@ -198,7 +208,7 @@ async def google_auth(
 
     return GoogleAuthResponse(
         access_token=create_access_token(user.user_id),
-        refresh_token=create_refresh_token(user.user_id),
+        refresh_token=await issue_refresh_token(cache, user.user_id),
         user=GoogleUser(
             id=user.user_id, email=user.email, name=user.name, picture=picture
         ),
@@ -234,20 +244,39 @@ async def refresh(
     db: AsyncSession = Depends(get_db),
     cache: CacheClient = Depends(get_cache),
 ) -> RefreshResponse:
-    """Rotate a valid refresh token: verify type + not revoked, revoke its jti,
-    and issue a fresh access+refresh pair (Phase 4)."""
+    """Rotate a valid refresh token with reuse detection (Phase 10).
+
+    Verify type; then: (1) if the presented jti was ALREADY revoked, that's a
+    reuse of a rotated token — a theft signal — so revoke the whole family and
+    reject; (2) if the token's family generation is stale (an earlier family),
+    reject; (3) otherwise revoke this jti (single-use) and issue a fresh pair
+    stamped with the current generation.
+    """
     claims = decode_refresh_claims(body.refresh_token)
+    user_id = claims["sub"]
+
+    signed_out = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="This session has been signed out. Please sign in again.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
     jti = claims.get("jti")
+    # (1) Reuse detection: an already-revoked refresh jti being presented again
+    # means it was captured after rotation -> burn the entire family.
     if jti and await cache.get_json(revoked_key(jti)) is not None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="This session has been signed out. Please sign in again.",
-            headers={"WWW-Authenticate": "Bearer"},
+        await revoke_refresh_family(cache, user_id)
+        logger.warning(
+            "Refresh-token reuse detected for user %s — family revoked.", user_id
         )
+        raise signed_out
+
+    # (2) Stale family: this token predates a family revocation.
+    if int(claims.get("gen", 0)) != await refresh_generation(cache, user_id):
+        raise signed_out
 
     user = (
-        await db.execute(select(User).where(User.user_id == claims["sub"]))
+        await db.execute(select(User).where(User.user_id == user_id))
     ).scalar_one_or_none()
     if user is None:
         raise HTTPException(
@@ -256,11 +285,11 @@ async def refresh(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Rotation: the old refresh token is single-use.
+    # (3) Rotation: the old refresh token is single-use.
     await revoke_token(body.refresh_token, cache)
     return RefreshResponse(
         access_token=create_access_token(user.user_id),
-        refresh_token=create_refresh_token(user.user_id),
+        refresh_token=await issue_refresh_token(cache, user.user_id),
     )
 
 
