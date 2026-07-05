@@ -195,8 +195,8 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Row(
-                      children: const [
+                    const Row(
+                      children: [
                         Expanded(child: SectionTitle(title: 'Recent Readings')),
                         SizedBox(width: 8),
                         DemoBadge(),

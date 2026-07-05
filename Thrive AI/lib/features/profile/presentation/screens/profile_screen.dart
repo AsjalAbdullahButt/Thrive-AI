@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -36,7 +38,9 @@ class ProfileScreen extends StatelessWidget {
     );
     if (!ok) return;
     await GoogleAuthService.instance.signOut();
-    navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+    unawaited(
+      navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
+    );
   }
 
   @override

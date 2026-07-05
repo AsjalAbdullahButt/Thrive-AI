@@ -27,7 +27,7 @@ class FeatureCard extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.tealLight,
               borderRadius: AppRadii.smallRadius,
             ),

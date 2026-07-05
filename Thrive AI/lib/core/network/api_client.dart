@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -242,7 +243,7 @@ class ApiClient {
         _cache[key] = (DateTime.now(), data);
         return data as Object?;
       } finally {
-        _inflight.remove(key);
+        unawaited(_inflight.remove(key));
       }
     }();
     _inflight[key] = future;

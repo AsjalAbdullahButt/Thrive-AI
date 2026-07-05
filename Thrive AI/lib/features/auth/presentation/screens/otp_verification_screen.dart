@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -37,7 +39,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         widget.email,
         _code,
       );
-      navigator.pushNamed(AppRoutes.resetPassword, arguments: resetToken);
+      unawaited(
+        navigator.pushNamed(AppRoutes.resetPassword, arguments: resetToken),
+      );
     } on ApiException catch (e) {
       messenger
         ..hideCurrentSnackBar()

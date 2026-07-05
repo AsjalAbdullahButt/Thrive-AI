@@ -85,7 +85,7 @@ class ChatInputBar extends StatelessWidget {
                             horizontal: 16,
                             vertical: 12,
                           ),
-                          border: OutlineInputBorder(
+                          border: const OutlineInputBorder(
                             borderRadius: AppRadii.pillRadius,
                             borderSide: BorderSide.none,
                           ),

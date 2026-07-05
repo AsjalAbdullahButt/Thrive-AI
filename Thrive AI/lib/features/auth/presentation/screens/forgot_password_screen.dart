@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -42,9 +44,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _loading = true);
     try {
       await PasswordResetService.instance.requestCode(_emailController.text);
-      navigator.pushNamed(
-        AppRoutes.otp,
-        arguments: _emailController.text.trim(),
+      unawaited(
+        navigator.pushNamed(
+          AppRoutes.otp,
+          arguments: _emailController.text.trim(),
+        ),
       );
     } on ApiException catch (e) {
       messenger

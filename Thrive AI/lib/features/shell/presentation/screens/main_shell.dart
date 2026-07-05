@@ -170,7 +170,7 @@ class _CenterButton extends StatelessWidget {
           child: Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: AppGradients.primary,
               shape: BoxShape.circle,
               boxShadow: AppShadows.card,

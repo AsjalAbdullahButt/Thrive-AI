@@ -18,7 +18,7 @@ Future<bool> showConfirmDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: AppColors.white,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.smallRadius),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.smallRadius),
       title: Text(title, style: AppTypography.title),
       content: Text(message, style: AppTypography.body),
       actions: [

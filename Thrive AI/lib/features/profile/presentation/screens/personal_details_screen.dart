@@ -55,7 +55,7 @@ class _DetailsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final device = ProfileStatic.device;
+    const device = ProfileStatic.device;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     final name = profile.name;
@@ -94,7 +94,7 @@ class _DetailsBody extends StatelessWidget {
                           icon: LucideIcons.mail,
                         ),
                         const Divider(height: 1, color: AppColors.border),
-                        InfoRow(
+                        const InfoRow(
                           label: 'Phone',
                           value: ProfileStatic.phone,
                           icon: LucideIcons.phone,
@@ -112,19 +112,19 @@ class _DetailsBody extends StatelessWidget {
                           icon: LucideIcons.user,
                         ),
                         const Divider(height: 1, color: AppColors.border),
-                        InfoRow(
+                        const InfoRow(
                           label: 'Blood Type',
                           value: ProfileStatic.bloodType,
                           icon: LucideIcons.droplet,
                         ),
                         const Divider(height: 1, color: AppColors.border),
-                        InfoRow(
+                        const InfoRow(
                           label: 'Height',
                           value: ProfileStatic.height,
                           icon: LucideIcons.ruler,
                         ),
                         const Divider(height: 1, color: AppColors.border),
-                        InfoRow(
+                        const InfoRow(
                           label: 'Weight',
                           value: ProfileStatic.weight,
                           icon: LucideIcons.scale,
@@ -159,7 +159,7 @@ class _DetailsBody extends StatelessWidget {
                         Container(
                           width: 48,
                           height: 48,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             color: AppColors.tealLight,
                             borderRadius: AppRadii.smallRadius,
                           ),

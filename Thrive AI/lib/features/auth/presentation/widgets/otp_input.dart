@@ -112,9 +112,9 @@ class _OtpInputState extends State<OtpInput> {
                         color: filled ? AppColors.teal : AppColors.border,
                       ),
                     ),
-                    focusedBorder: OutlineInputBorder(
+                    focusedBorder: const OutlineInputBorder(
                       borderRadius: AppRadii.smallRadius,
-                      borderSide: const BorderSide(
+                      borderSide: BorderSide(
                         color: AppColors.teal,
                         width: 1.6,
                       ),

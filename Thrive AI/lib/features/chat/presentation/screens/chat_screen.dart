@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -135,7 +137,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     switch (ready) {
       case SpeechReadyState.permanentlyDenied:
-        _micPermissionSheet();
+        unawaited(_micPermissionSheet());
         return;
       case SpeechReadyState.denied:
         _snack('Microphone access is needed for voice input.');

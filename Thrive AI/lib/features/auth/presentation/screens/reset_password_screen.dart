@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -75,9 +77,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         widget.resetToken,
         _passwordController.text,
       );
-      navigator.pushNamedAndRemoveUntil(
-        AppRoutes.login,
-        (route) => route.settings.name == AppRoutes.home,
+      unawaited(
+        navigator.pushNamedAndRemoveUntil(
+          AppRoutes.login,
+          (route) => route.settings.name == AppRoutes.home,
+        ),
       );
       messenger
         ..hideCurrentSnackBar()

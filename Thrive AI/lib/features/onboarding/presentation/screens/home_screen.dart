@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -30,10 +32,12 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await GoogleAuthService.instance.signInWithGoogle();
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.mainShell,
-        (route) => false,
+      unawaited(
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.mainShell,
+          (route) => false,
+        ),
       );
     } on GoogleSignInCanceled {
       // User dismissed the sheet — not an error, stay on the landing screen.
