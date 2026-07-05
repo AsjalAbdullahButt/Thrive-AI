@@ -1,10 +1,12 @@
 # ── Web framework ──────────────────────────────────────────────────────────
-fastapi>=0.115,<1.0
-# Pin starlette below 0.48: fastapi only requires `starlette>=0.46.0` (no upper
-# bound), so a too-new global starlette (e.g. 1.x) can satisfy the spec yet
-# silently break include_router. The upper bound forces a compatible venv-local
-# install even under a --system-site-packages venv.
-starlette>=0.46,<0.48
+# fastapi >=0.138 is the version that supports (and is API-compatible with)
+# starlette 1.x — required to pick up the starlette security fixes below.
+fastapi>=0.138,<1.0
+# starlette >=1.3.1 clears the audited CVEs (CVE-2025-62727 and the 2026
+# PYSEC-2026-161/248/249 + CVE-2026-48817/48818). Verified compatible with
+# fastapi 0.138.1 — the full backend test suite (which exercises include_router
+# across every router) passes and `pip check` reports no broken requirements.
+starlette>=1.3.1,<2.0
 uvicorn[standard]>=0.30,<1.0
 python-multipart>=0.0.9
 
