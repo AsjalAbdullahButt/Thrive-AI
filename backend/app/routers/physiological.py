@@ -71,7 +71,7 @@ async def estimate(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
-        )
+        ) from e
 
     # Append this window to the rolling baseline buffer (only the contract
     # features; never HR/GSR raw or PII), capped to CALIBRATION_WINDOW.

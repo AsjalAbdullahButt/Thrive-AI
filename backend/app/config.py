@@ -147,7 +147,7 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
-    def _validate_prod(self) -> "Settings":
+    def _validate_prod(self) -> Settings:
         """In prod, reject dev-only CORS origins. JWT_SECRET strength is already
         enforced above; HTTPS transport is assumed (documented, not enforced)."""
         if self.ENV == "prod":
@@ -165,7 +165,7 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
-    def _validate_chat_encryption_key(self) -> "Settings":
+    def _validate_chat_encryption_key(self) -> Settings:
         """Validate (or, in dev, auto-generate) the chat-at-rest Fernet key."""
         import logging
 
@@ -192,7 +192,7 @@ class Settings(BaseSettings):
             except Exception as e:  # noqa: BLE001
                 raise ValueError(
                     f"CHAT_ENCRYPTION_KEY is not a valid Fernet key: {e}"
-                )
+                ) from e
         return self
 
 

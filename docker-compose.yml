@@ -1,0 +1,58 @@
+# Thrive-AI local/prod-like stack (Phase 9): backend + MySQL + Redis.
+#
+#   cp backend/.env.example .env   # then fill in the secrets
+#   docker compose up --build
+#
+# The backend applies Alembic migrations on startup, then serves on :8000.
+# It depends on healthy MySQL + Redis before it boots.
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-thrive_ai}
+      MYSQL_USER: ${MYSQL_USER:-thrive}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "60", "1"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      # Container networking overrides — point at the compose services.
+      DATABASE_URL: mysql+aiomysql://${MYSQL_USER:-thrive}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-thrive_ai}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  redis_data:

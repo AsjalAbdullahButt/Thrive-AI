@@ -12,7 +12,7 @@ diagnoses, never recommends medication.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ..config import get_settings
 from ..observability import inc
@@ -24,7 +24,7 @@ _QUOTA_TTL_SECONDS = 24 * 60 * 60
 
 def _quota_key(user_id: str) -> str:
     # Per-user, per-UTC-day counter key (e.g. llm_quota:<id>:2026-06-30).
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     return f"llm_quota:{user_id}:{today.isoformat()}"
 
 

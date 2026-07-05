@@ -1,0 +1,18 @@
+# Ruff config (Phase 8). Lint + format for the backend.
+line-length = 90
+target-version = "py312"
+
+[lint]
+# pycodestyle(E,W), pyflakes(F), isort(I), bugbear(B), pyupgrade(UP),
+# comprehensions(C4), builtins(A). A pragmatic, high-signal set.
+select = ["E", "W", "F", "I", "B", "UP", "C4", "A"]
+# E501 (line length) is handled by the formatter; B008 fires on FastAPI's
+# Depends()-in-defaults idiom which is correct and intentional here.
+ignore = ["E501", "B008"]
+
+[lint.per-file-ignores]
+# Tests may shadow builtins / use asserts freely.
+"tests/*" = ["A003"]
+
+[format]
+quote-style = "double"

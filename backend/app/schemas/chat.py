@@ -10,8 +10,10 @@ class ChatTurnRequest(BaseModel):
     """A chat turn. session_id is optional — the server resolves/creates one so
     chat is never blocked (the project uses UUID string session ids)."""
 
-    message: str = Field(min_length=1, max_length=4000)
-    session_id: str | None = None
+    # ~2k chars: enough for a long chat turn, bounded at the schema level (in
+    # addition to the 1 MB body-size middleware) to cap LLM cost + abuse.
+    message: str = Field(min_length=1, max_length=2000)
+    session_id: str | None = Field(default=None, max_length=64)
 
 
 class ChatTurnResponse(BaseModel):

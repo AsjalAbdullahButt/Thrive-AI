@@ -39,10 +39,10 @@ class Session(Base):
     pss_post_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mood_tag: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
-    user: Mapped["User"] = relationship(back_populates="sessions")
-    readings: Mapped[list["PhysiologicalReading"]] = relationship(
+    user: Mapped[User] = relationship(back_populates="sessions")
+    readings: Mapped[list[PhysiologicalReading]] = relationship(
         back_populates="session", cascade="all, delete-orphan", passive_deletes=True
     )
-    chats: Mapped[list["ChatInteraction"]] = relationship(
+    chats: Mapped[list[ChatInteraction]] = relationship(
         back_populates="session", cascade="all, delete-orphan", passive_deletes=True
     )

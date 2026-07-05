@@ -156,13 +156,13 @@ async def google_auth(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not verify your Google sign-in. Please try again.",
-        )
+        ) from e
     except Exception as e:  # noqa: BLE001 — cert fetch / transport failure
         logger.warning("Google verification transport error: %s", str(e)[:160])
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Couldn’t reach Google to verify sign-in. Please try again.",
-        )
+        ) from e
 
     if claims.get("iss") not in _GOOGLE_ISSUERS:
         raise HTTPException(

@@ -6,7 +6,6 @@ import logging
 from app.observability import (
     JsonLogFormatter,
     init_sentry,
-    render_prometheus,
     reset_metrics,
 )
 

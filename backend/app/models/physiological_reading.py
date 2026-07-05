@@ -39,4 +39,4 @@ class PhysiologicalReading(Base):
     )
     stress_category: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-    session: Mapped["Session"] = relationship(back_populates="readings")
+    session: Mapped[Session] = relationship(back_populates="readings")

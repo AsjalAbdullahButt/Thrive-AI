@@ -41,4 +41,4 @@ class ChatInteraction(Base):
     )
     technique_delivered: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
-    session: Mapped["Session"] = relationship(back_populates="chats")
+    session: Mapped[Session] = relationship(back_populates="chats")

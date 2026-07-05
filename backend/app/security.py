@@ -88,7 +88,7 @@ def decode_refresh_claims(token: str) -> dict:
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
-        raise bad
+        raise bad from None
     if payload.get("type") != _REFRESH_TYPE or not payload.get("sub"):
         raise bad
     return payload
@@ -106,7 +106,7 @@ def _decode_claims(token: str) -> dict:
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
-        raise credentials_exc
+        raise credentials_exc from None
     if not payload.get("sub"):
         raise credentials_exc
     # Refresh and single-purpose (reset) tokens are NOT session credentials.
@@ -156,7 +156,7 @@ def decode_reset_token(token: str) -> str:
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
     except JWTError:
-        raise bad
+        raise bad from None
     if payload.get("purpose") != _RESET_PURPOSE or not payload.get("sub"):
         raise bad
     return str(payload["sub"])

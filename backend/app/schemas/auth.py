@@ -31,7 +31,7 @@ class UserCreate(BaseModel):
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):
@@ -57,7 +57,7 @@ class Token(BaseModel):
 class GoogleAuthRequest(BaseModel):
     """Google Sign-In: the ID token obtained on the device."""
 
-    id_token: str = Field(min_length=10)
+    id_token: str = Field(min_length=10, max_length=4096)
 
 
 class GoogleUser(BaseModel):
@@ -79,7 +79,7 @@ class GoogleAuthResponse(BaseModel):
 
 # ── Refresh-token rotation (Phase 4) ────────────────────────────────────────
 class RefreshRequest(BaseModel):
-    refresh_token: str = Field(min_length=10)
+    refresh_token: str = Field(min_length=10, max_length=4096)
 
 
 class RefreshResponse(BaseModel):
@@ -118,7 +118,7 @@ class VerifyOtpResponse(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    reset_token: str = Field(min_length=10)
+    reset_token: str = Field(min_length=10, max_length=4096)
     new_password: str = Field(min_length=8, max_length=128)
 
     @field_validator("new_password")

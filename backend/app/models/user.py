@@ -28,6 +28,6 @@ class User(Base):
     )
     last_login: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
 
-    sessions: Mapped[list["Session"]] = relationship(
+    sessions: Mapped[list[Session]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )

@@ -112,12 +112,12 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # CORS is driven entirely by CORS_ORIGINS. The localhost/emulator regex is
 # enabled ONLY in dev; in prod we require explicit origins (no regex).
-_cors_kwargs = dict(
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+_cors_kwargs: dict = {
+    "allow_origins": settings.cors_origins_list,
+    "allow_credentials": True,
+    "allow_methods": ["*"],
+    "allow_headers": ["*"],
+}
 if settings.ENV == "dev":
     _cors_kwargs["allow_origin_regex"] = (
         r"http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?"
