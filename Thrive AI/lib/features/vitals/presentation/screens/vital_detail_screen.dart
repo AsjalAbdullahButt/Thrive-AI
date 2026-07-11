@@ -98,6 +98,10 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (vital.isDemo) ...[
+                        const SizedBox(width: 8),
+                        const DemoBadge(),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 22),

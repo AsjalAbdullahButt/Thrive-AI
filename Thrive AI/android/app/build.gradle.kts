@@ -12,8 +12,11 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 if (hasReleaseKeystore) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
-} else {
-    logger.warn("WARNING: android/key.properties not found — release builds will be signed with the DEBUG key. Create it from key.properties.example for production signing.")
+} else if (gradle.startParameter.taskNames.any { it.contains("Release") }) {
+    throw GradleException(
+        "android/key.properties not found — release builds must be signed with a real " +
+            "keystore. Create it from key.properties.example before building release."
+    )
 }
 
 android {

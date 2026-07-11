@@ -376,15 +376,26 @@ class ApiClient {
   String? _messageFromBody(Object? data) {
     if (data is Map && data['detail'] != null) {
       final detail = data['detail'];
-      if (detail is String) return detail;
+      if (detail is String) return _sanitizeDetail(detail);
       if (detail is List && detail.isNotEmpty) {
         final first = detail.first;
         if (first is Map && first['msg'] != null) {
-          return first['msg'].toString().replaceFirst('Value error, ', '');
+          return _sanitizeDetail(
+            first['msg'].toString().replaceFirst('Value error, ', ''),
+          );
         }
       }
     }
     return null;
+  }
+
+  /// Refuses to surface a leaked backend stack trace as a user-facing message.
+  static const _leakMarkers = ['Traceback', 'Exception', '  File "', 'at 0x'];
+
+  String? _sanitizeDetail(String detail) {
+    if (detail.length > 200) return null;
+    if (_leakMarkers.any(detail.contains)) return null;
+    return detail;
   }
 
   String _statusMessage(int? code) {

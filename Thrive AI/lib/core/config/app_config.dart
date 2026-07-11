@@ -4,7 +4,12 @@ abstract final class AppConfig {
   /// Backend base URL. The default targets the FastAPI dev server as seen from
   /// the Android emulator (`10.0.2.2` is the host machine's loopback alias).
   /// For a physical device, pass your machine's LAN IP via --dart-define.
-  static const String apiBaseUrl = String.fromEnvironment(
+  static String get apiBaseUrl {
+    assert(_apiBaseUrl.isNotEmpty, 'API_BASE_URL must not be empty');
+    return _apiBaseUrl;
+  }
+
+  static const String _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:8000',
   );

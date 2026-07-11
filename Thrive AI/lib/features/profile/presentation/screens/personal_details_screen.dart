@@ -8,6 +8,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../data/profile_static.dart';
 // LIVE: real user fields come from ProfileRepository (/auth/me).

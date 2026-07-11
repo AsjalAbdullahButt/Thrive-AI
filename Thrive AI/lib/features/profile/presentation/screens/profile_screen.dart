@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../auth/data/auth_service.dart';
@@ -84,7 +85,14 @@ class _ProfileBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SectionTitle(title: 'Wellness Overview'),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: SectionTitle(title: 'Wellness Overview'),
+                      ),
+                      DemoBadge(),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   AppCard(
                     child: Row(
