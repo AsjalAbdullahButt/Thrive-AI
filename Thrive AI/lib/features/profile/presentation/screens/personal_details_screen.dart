@@ -134,7 +134,14 @@ class _DetailsBody extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const SectionTitle(title: 'Wellness Overview'),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: SectionTitle(title: 'Wellness Overview'),
+                      ),
+                      DemoBadge(),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   AppCard(
                     child: Row(
@@ -150,7 +157,14 @@ class _DetailsBody extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const SectionTitle(title: 'Wearable Device'),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: SectionTitle(title: 'Wearable Device'),
+                      ),
+                      DemoBadge(),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   AppCard(
                     onTap: () =>

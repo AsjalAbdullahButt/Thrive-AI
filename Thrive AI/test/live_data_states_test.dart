@@ -11,8 +11,12 @@ import 'package:thrive_ai/features/dashboard/data/dashboard_repository.dart';
 import 'package:thrive_ai/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:thrive_ai/features/dashboard/presentation/widgets/quick_log_sheet.dart';
 import 'package:thrive_ai/features/profile/data/profile_repository.dart';
+import 'package:thrive_ai/features/profile/presentation/screens/personal_details_screen.dart';
 import 'package:thrive_ai/features/profile/presentation/screens/profile_screen.dart';
+import 'package:thrive_ai/features/profile/presentation/screens/wearable_device_screen.dart';
+import 'package:thrive_ai/features/vitals/presentation/screens/vital_detail_screen.dart';
 import 'package:thrive_ai/features/vitals/presentation/screens/vitals_screen.dart';
+import 'package:thrive_ai/shared/models/vital_sign.dart';
 import 'package:thrive_ai/shared/widgets/demo_badge.dart';
 
 DashboardData _dashboard({required bool hasData}) => DashboardData(
@@ -133,4 +137,94 @@ void main() {
     await tester.pump();
     expect(find.text('Ada Lovelace'), findsOneWidget);
   });
+
+  testWidgets('Profile badges the static Wellness Overview rings as Demo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        ProfileScreen(
+          load: () async => const ProfileData(
+            userId: 'u-1',
+            name: 'Ada Lovelace',
+            email: 'ada@example.com',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('WELLNESS OVERVIEW'), findsOneWidget);
+    expect(find.byType(DemoBadge), findsOneWidget);
+  });
+
+  testWidgets(
+    'PersonalDetails badges the static Wellness Overview and Wearable '
+    'Device sections as Demo',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          PersonalDetailsScreen(
+            load: () async => const ProfileData(
+              userId: 'u-1',
+              name: 'Ada Lovelace',
+              email: 'ada@example.com',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // One badge next to Wellness Overview, one next to Wearable Device.
+      expect(find.byType(DemoBadge), findsNWidgets(2));
+    },
+  );
+
+  testWidgets('WearableDevice screen badges its static status as Demo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const WearableDeviceScreen()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(DemoBadge), findsOneWidget);
+  });
+
+  testWidgets(
+    'VitalDetail badges the Sleep hero value as Demo (no backend source)',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          VitalDetailScreen(
+            type: VitalType.sleep,
+            load: () async =>
+                LatestVitals(hrValue: 72, hrvRmssd: 42, measuredAt: DateTime(2024)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // Hero header badge + Trend badge + Recent Readings badge.
+      expect(find.byType(DemoBadge), findsNWidgets(3));
+    },
+  );
+
+  testWidgets(
+    'VitalDetail does not badge the Heart Rate hero value when live',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          VitalDetailScreen(
+            type: VitalType.heartRate,
+            load: () async =>
+                LatestVitals(hrValue: 72, hrvRmssd: 42, measuredAt: DateTime(2024)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // Trend + Recent Readings badges remain (series/history are still
+      // sample data); the hero header is live so it carries no badge.
+      expect(find.byType(DemoBadge), findsNWidgets(2));
+    },
+  );
 }

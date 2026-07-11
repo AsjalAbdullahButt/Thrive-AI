@@ -7,6 +7,7 @@ import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -92,6 +93,7 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const DemoBadge(),
                 ],
               ),
             ),
