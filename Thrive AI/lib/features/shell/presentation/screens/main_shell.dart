@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/auth/auth_session.dart';
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -13,6 +15,12 @@ import '../../../vitals/presentation/screens/vitals_screen.dart';
 
 /// Hosts the four persistent tabs in an [IndexedStack] with a custom bottom
 /// navigation bar and a raised center button that opens the quick-log sheet.
+///
+/// Guards itself against being reached without a valid session: every route
+/// to authenticated content passes through here, so this is the single choke
+/// point where a stray navigation (a bug, a deep link, a future screen that
+/// forgets to check auth) gets bounced back to the entry screen instead of
+/// silently rendering user data.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -23,6 +31,21 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   MoodOption _mood = moodOptions[2]; // Calm
+
+  @override
+  void initState() {
+    super.initState();
+    if (!AuthSession.instance.isLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.home,
+          (route) => false,
+        );
+      });
+    }
+  }
 
   Future<void> _openQuickLog() async {
     final mood = await QuickLogSheet.show(context);
@@ -35,6 +58,12 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthSession.instance.isLoggedIn) {
+      // Unauthenticated: render nothing while the post-frame redirect (queued
+      // in initState) takes effect, instead of building the tabs.
+      return const Scaffold(body: SizedBox.shrink());
+    }
+
     final tabs = [
       DashboardScreen(mood: _mood),
       const VitalsScreen(),

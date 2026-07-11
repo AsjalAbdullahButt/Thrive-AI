@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../data/email_auth_service.dart';
 import '../widgets/signup_step_one.dart';
 import '../widgets/signup_step_three.dart';
 import '../widgets/signup_step_two.dart';
@@ -33,6 +37,7 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
   int _step = 0;
   String? _gender;
   bool _terms = false;
+  bool _loading = false;
 
   // Inline validation state (populated on submit, then live thereafter).
   bool _submittedStep0 = false;
@@ -110,14 +115,44 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
     }
   }
 
-  void _createAccount() {
+  Future<void> _createAccount() async {
     setState(() => _ageError = Validators.ageOptional(_ageController.text));
     if (_ageError != null) return;
     if (!_terms) {
       _snack('Please accept the Terms to continue.');
       return;
     }
-    Navigator.pushReplacementNamed(context, AppRoutes.connectDevice);
+
+    setState(() => _loading = true);
+    try {
+      await EmailAuthService.instance.register(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+        dateOfBirth: _dateOfBirthFromAge(_ageController.text),
+        gender: _gender,
+      );
+      if (!mounted) return;
+      unawaited(
+        Navigator.pushReplacementNamed(context, AppRoutes.connectDevice),
+      );
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// The form collects an age (13–120), but the backend's `UserCreate` schema
+  /// stores `date_of_birth`, not age. Approximate it as today's date minus
+  /// [age] years — precise to the year, which is all the form captures.
+  DateTime? _dateOfBirthFromAge(String ageText) {
+    final age = int.tryParse(ageText.trim());
+    if (age == null) return null;
+    final now = DateTime.now();
+    return DateTime(now.year - age, now.month, now.day);
   }
 
   @override
@@ -198,7 +233,10 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
               child: PrimaryButton(
                 label: _step < _lastStep ? 'Continue' : 'Create Account',
                 trailingIcon: _step < _lastStep ? LucideIcons.arrowRight : null,
-                onPressed: _step < _lastStep ? _next : _createAccount,
+                loading: _step == _lastStep && _loading,
+                onPressed: _loading
+                    ? null
+                    : (_step < _lastStep ? _next : _createAccount),
               ),
             ),
           ),

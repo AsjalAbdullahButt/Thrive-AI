@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,9 +12,11 @@ import '../../../../core/validation/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../data/auth_service.dart';
+import '../../data/email_auth_service.dart';
 import '../widgets/social_button.dart';
 
-/// Email / password sign-in with mock social providers.
+/// Email / password sign-in, plus Google sign-in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _submitted = false;
+  bool _loading = false;
   String? _emailError;
   String? _passwordError;
 
@@ -41,10 +47,26 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  void _signIn() {
+  Future<void> _signIn() async {
     _submitted = true;
     _revalidate();
-    if (_emailError == null && _passwordError == null) _enterApp();
+    if (_emailError != null || _passwordError != null) return;
+
+    setState(() => _loading = true);
+    try {
+      await EmailAuthService.instance.login(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      _enterApp();
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _enterApp() {
@@ -55,11 +77,29 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _socialSignIn(String provider) {
+  Future<void> _googleSignIn() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await GoogleAuthService.instance.signInWithGoogle();
+      if (!mounted) return;
+      _enterApp();
+    } on GoogleSignInCanceled {
+      // User dismissed the sheet — not an error, stay on this screen.
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Something went wrong with sign-in. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Signed in with $provider')));
-    _enterApp();
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -153,7 +193,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    PrimaryButton(label: 'Sign In', onPressed: _signIn),
+                    PrimaryButton(
+                      label: 'Sign In',
+                      loading: _loading,
+                      onPressed: _loading ? null : _signIn,
+                    ),
                     const SizedBox(height: 24),
                     Row(
                       children: [
@@ -169,33 +213,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SocialButton(
-                            label: 'Google',
-                            leading: Text(
-                              'G',
-                              style: AppTypography.title.copyWith(
-                                color: AppColors.teal,
-                              ),
-                            ),
-                            onTap: () => _socialSignIn('Google'),
-                          ),
+                    SocialButton(
+                      label: 'Google',
+                      leading: Text(
+                        'G',
+                        style: AppTypography.title.copyWith(
+                          color: AppColors.teal,
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: SocialButton(
-                            label: 'GitHub',
-                            leading: const Icon(
-                              LucideIcons.gitBranch,
-                              size: 20,
-                              color: AppColors.navy,
-                            ),
-                            onTap: () => _socialSignIn('GitHub'),
-                          ),
-                        ),
-                      ],
+                      ),
+                      onTap: _googleSignIn,
                     ),
                     const SizedBox(height: 26),
                     Center(
