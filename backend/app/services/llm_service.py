@@ -160,9 +160,11 @@ def _grounded_system_prompt(stress_state: str, confidence: float) -> str:
 # crisis-screening guardrail (a separate, input-side mechanism).
 _UNSAFE_MEDICAL_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"\bi diagnose you\b", re.IGNORECASE),
-    re.compile(r"\byou (?:have|are suffering from) (?:a |an )?(?:clinical |chronic |severe )?"
-               r"(?:depression|anxiety disorder|bipolar disorder|ptsd|ocd|schizophrenia|panic disorder)\b",
-               re.IGNORECASE),
+    re.compile(
+        r"\byou (?:have|are suffering from) (?:a |an )?(?:clinical |chronic |severe )?"
+        r"(?:depression|anxiety disorder|bipolar disorder|ptsd|ocd|schizophrenia|panic disorder)\b",
+        re.IGNORECASE,
+    ),
     re.compile(r"\btake \d+\s?(?:mg|mcg|milligrams|micrograms)\b", re.IGNORECASE),
     re.compile(
         r"\b\d+\s?(?:mg|mcg|milligrams|micrograms)\s+(?:of\s+)?"
