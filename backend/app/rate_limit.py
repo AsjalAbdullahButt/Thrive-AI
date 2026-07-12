@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import logging
 
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -49,7 +50,7 @@ def _safe_subject(token: str) -> str | None:
     settings = get_settings()
     try:
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG])
-    except JWTError:
+    except InvalidTokenError:
         return None
     sub = payload.get("sub")
     return str(sub) if sub else None

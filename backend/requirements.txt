@@ -24,15 +24,18 @@ email-validator>=2.1
 # NOTE: passlib 1.7.4 is unmaintained and broken against bcrypt 5.x / Python
 # 3.14 (the `__about__` version probe + 72-byte handling fail), so we hash with
 # the `bcrypt` library directly instead of passlib's CryptContext.
-python-jose[cryptography]>=3.3.0
+# PyJWT (not python-jose): we only ever sign/verify HS256, and python-jose
+# pulls in `ecdsa` (PYSEC-2026-1325, no fix released) purely for algorithms we
+# don't use. PyJWT has no ecdsa dependency for HS256.
+PyJWT>=2.9.0,<3.0
 bcrypt>=4.1.0
 # Google Sign-In: server-side ID-token verification (no Firebase).
 google-auth>=2.30,<3.0
 # Rate limiting / abuse protection (per-route throttles; in-memory storage).
 slowapi>=0.1.9
 # Symmetric encryption (Fernet) for chat content at rest. Already present as a
-# transitive dependency of python-jose[cryptography]; pinned here to make the
-# direct use explicit — not a new top-level footprint.
+# transitive dependency of google-auth; pinned here to make the direct use
+# explicit — not a new top-level footprint.
 cryptography>=43
 
 # ── Cache (optional at runtime; app degrades to in-process cache) ───────────

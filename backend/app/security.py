@@ -13,9 +13,10 @@ import uuid
 from datetime import timedelta
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+from jwt import InvalidTokenError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -121,7 +122,7 @@ def decode_refresh_claims(token: str) -> dict:
         payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
-    except JWTError:
+    except InvalidTokenError:
         raise bad from None
     if payload.get("type") != _REFRESH_TYPE or not payload.get("sub"):
         raise bad
@@ -139,7 +140,7 @@ def _decode_claims(token: str) -> dict:
         payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
-    except JWTError:
+    except InvalidTokenError:
         raise credentials_exc from None
     if not payload.get("sub"):
         raise credentials_exc
@@ -189,7 +190,7 @@ def decode_reset_token(token: str) -> str:
         payload: dict = jwt.decode(
             token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG]
         )
-    except JWTError:
+    except InvalidTokenError:
         raise bad from None
     if payload.get("purpose") != _RESET_PURPOSE or not payload.get("sub"):
         raise bad
@@ -205,7 +206,7 @@ async def revoke_token(token: str, cache: CacheClient) -> None:
     """
     try:
         claims = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALG])
-    except JWTError:
+    except InvalidTokenError:
         return  # already invalid — nothing to revoke
     jti = claims.get("jti")
     if not jti:
