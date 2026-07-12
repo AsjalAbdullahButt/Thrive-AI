@@ -1,4 +1,5 @@
 """Auth flow: register, login, JWT round-trip, refresh rotation, boot safety."""
+
 from __future__ import annotations
 
 import pydantic
@@ -146,9 +147,7 @@ async def test_otp_lockout_after_max_attempts(client):
         assert res.status_code == 400
 
     # Locked out now — even the real code is rejected with the same message.
-    res = await client.post(
-        "/auth/verify-otp", json={"email": email, "code": real_code}
-    )
+    res = await client.post("/auth/verify-otp", json={"email": email, "code": real_code})
     assert res.status_code == 400
     assert res.json()["detail"] == "That code is incorrect or has expired."
 

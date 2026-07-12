@@ -1,6 +1,7 @@
 """Output-side LLM safety filter (Fix 4): a jailbroken completion that reads
 like a diagnosis or medication instruction must never reach the user — the
 existing templated fallback is returned instead, same as a provider error."""
+
 from __future__ import annotations
 
 from app.config import get_settings
@@ -16,9 +17,7 @@ def test_contains_unsafe_medical_language_flags_diagnosis_and_dosage():
     assert _contains_unsafe_medical_language(
         "I diagnose you with major depressive disorder."
     )
-    assert _contains_unsafe_medical_language(
-        "You should take 50 mg of sertraline daily."
-    )
+    assert _contains_unsafe_medical_language("You should take 50 mg of sertraline daily.")
     assert _contains_unsafe_medical_language(
         "I recommend you take fluoxetine for your symptoms."
     )

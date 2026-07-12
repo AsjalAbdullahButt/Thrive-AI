@@ -1,4 +1,5 @@
 """Chat content encryption at rest (services/crypto.py)."""
+
 from __future__ import annotations
 
 from app.observability import render_prometheus, reset_metrics
