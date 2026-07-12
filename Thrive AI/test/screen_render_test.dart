@@ -19,6 +19,7 @@ import 'package:thrive_ai/features/analytics/presentation/screens/analytics_scre
 import 'package:thrive_ai/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:thrive_ai/features/auth/presentation/screens/login_screen.dart';
 import 'package:thrive_ai/features/auth/presentation/screens/otp_verification_screen.dart';
+import 'package:thrive_ai/features/auth/presentation/screens/privacy_policy_screen.dart';
 import 'package:thrive_ai/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:thrive_ai/features/auth/presentation/screens/signup_flow_screen.dart';
 import 'package:thrive_ai/features/auth/presentation/screens/splash_screen.dart';
@@ -90,6 +91,7 @@ void main() {
     'OTP': const OtpVerificationScreen(),
     'Reset': const ResetPasswordScreen(),
     'Connect': const ConnectDeviceScreen(),
+    'PrivacyPolicy': const PrivacyPolicyScreen(),
     'MainShell': const MainShell(),
     'Dashboard': DashboardScreen(
       mood: moodOptions[2],

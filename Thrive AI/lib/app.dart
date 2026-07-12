@@ -18,7 +18,7 @@ class ThriveApp extends StatelessWidget {
       navigatorKey: rootNavigatorKey,
       scaffoldMessengerKey: rootMessengerKey,
       theme: AppTheme.light,
-      initialRoute: AppRoutes.privacyPolicy,
+      initialRoute: AppRoutes.splash,
       onGenerateRoute: AppRouter.onGenerateRoute,
       // App-level offline banner sits above every screen (collapses when online).
       builder: (context, child) => Column(
