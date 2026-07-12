@@ -22,6 +22,7 @@ from sqlalchemy import Text
 from sqlalchemy.types import TypeDecorator
 
 from ..config import get_settings
+from ..observability import inc
 
 logger = logging.getLogger("thrive-ai.crypto")
 
@@ -46,6 +47,7 @@ def decrypt_text(ciphertext: str) -> str:
         return _fernet().decrypt(ciphertext.encode("ascii")).decode("utf-8")
     except (InvalidToken, ValueError):
         logger.warning("decrypt_text: undecryptable value returned as-is.")
+        inc("thrive_chat_decrypt_failures_total")
         return ciphertext
 
 

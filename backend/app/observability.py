@@ -78,6 +78,9 @@ _HELP: dict[str, str] = {
     "thrive_crisis_events_total": "Chat turns flagged as a crisis by the guardrail.",
     "thrive_llm_calls_total": "Grounded chat replies by result (provider call vs fallback).",
     "thrive_cache_ops_total": "Cache reads by outcome (hit vs miss).",
+    "thrive_chat_decrypt_failures_total": (
+        "Chat rows that failed to decrypt and were returned as-is (Policy 6)."
+    ),
 }
 
 
