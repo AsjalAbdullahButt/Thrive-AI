@@ -44,6 +44,15 @@ ml/models/*
 !ml/models/*.joblib
 !ml/models/metadata.json
 
+# Raw/processed ML datasets (WESAD CSVs etc.) — regenerated locally via
+# data/processed/Preprocessed.py, not meant to live in git history. The
+# preprocessor script itself is source, not data, so it stays tracked.
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+!/data/processed/Preprocessed.py
+
 # ── Secrets, keys & signing (global safety net — never commit these anywhere) ──
 # Environment files in any directory; keep the committed *.example templates.
 .env
