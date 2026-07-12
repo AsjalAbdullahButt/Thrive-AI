@@ -42,6 +42,10 @@ VERIFY_OTP_LIMIT = "10/minute"
 RESET_LIMIT = "5/minute"
 # Refresh-token rotation (Phase 4).
 REFRESH_LIMIT = "10/minute"
+# Admin key-guarded routes: caps how fast a key-guessing script can hit the
+# endpoint even before slowapi's per-IP window resets (the route itself stays
+# 404-invisible on a wrong/missing key regardless of this limit).
+ADMIN_LIMIT = "20/minute"
 
 
 def _safe_subject(token: str) -> str | None:

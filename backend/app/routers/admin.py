@@ -11,23 +11,34 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..database import get_db
 from ..models import SafetyEvent
+from ..rate_limit import ADMIN_LIMIT, limiter
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 _NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
 
 
-def require_admin(
+@limiter.limit(ADMIN_LIMIT)
+async def require_admin(
+    request: Request,
     x_admin_api_key: str | None = Header(default=None, alias="X-Admin-Api-Key"),
 ) -> None:
-    """Gate: invisible (404) unless a configured key matches the header exactly."""
+    """Gate: invisible (404) unless a configured key matches the header exactly.
+
+    Rate-limited (ADMIN_LIMIT) here, in the dependency, rather than on the
+    route function: a 404 raised by this dependency short-circuits FastAPI's
+    dependency resolution before the route body (and any decorator on it)
+    ever runs, so a decorator on `safety_events` would never see wrong-key
+    requests. Limiting here means even a key-guessing script is capped —
+    the endpoint stays 404-invisible either way.
+    """
     configured = (get_settings().ADMIN_API_KEY or "").strip()
     if not configured:
         raise _NOT_FOUND  # feature disabled => invisible
