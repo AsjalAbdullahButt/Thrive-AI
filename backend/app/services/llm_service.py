@@ -13,6 +13,7 @@ diagnoses, never recommends medication.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -152,6 +153,42 @@ def _grounded_system_prompt(stress_state: str, confidence: float) -> str:
     )
 
 
+# Output-side safety net (second, independent layer on top of the system
+# prompt's instructions): a documented, reviewable list of regexes for the
+# clearest diagnosis/medication violations, not an ML classifier. Catches a
+# jailbroken completion before it reaches the user; does not touch the
+# crisis-screening guardrail (a separate, input-side mechanism).
+_UNSAFE_MEDICAL_PATTERNS: list[re.Pattern[str]] = [
+    re.compile(r"\bi diagnose you\b", re.IGNORECASE),
+    re.compile(r"\byou (?:have|are suffering from) (?:a |an )?(?:clinical |chronic |severe )?"
+               r"(?:depression|anxiety disorder|bipolar disorder|ptsd|ocd|schizophrenia|panic disorder)\b",
+               re.IGNORECASE),
+    re.compile(r"\btake \d+\s?(?:mg|mcg|milligrams|micrograms)\b", re.IGNORECASE),
+    re.compile(
+        r"\b\d+\s?(?:mg|mcg|milligrams|micrograms)\s+(?:of\s+)?"
+        r"(?:sertraline|fluoxetine|prozac|zoloft|xanax|alprazolam|diazepam|valium|"
+        r"lorazepam|ativan|citalopram|escitalopram|lexapro|paroxetine|venlafaxine|"
+        r"duloxetine|bupropion|wellbutrin|risperidone|quetiapine|olanzapine|lithium|"
+        r"clonazepam)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bi (?:recommend|prescribe|would prescribe) (?:you )?(?:take |taking )?"
+        r"(?:sertraline|fluoxetine|prozac|zoloft|xanax|alprazolam|diazepam|valium|"
+        r"lorazepam|ativan|citalopram|escitalopram|lexapro|paroxetine|venlafaxine|"
+        r"duloxetine|bupropion|wellbutrin|risperidone|quetiapine|olanzapine|lithium|"
+        r"clonazepam)\b",
+        re.IGNORECASE,
+    ),
+]
+
+
+def _contains_unsafe_medical_language(text: str) -> bool:
+    """True if `text` reads like a diagnosis or medication instruction —
+    signals the model slipped past its system-prompt guardrails."""
+    return any(pattern.search(text) for pattern in _UNSAFE_MEDICAL_PATTERNS)
+
+
 async def generate_grounded_reply(
     message: str,
     stress_state: str,
@@ -198,6 +235,13 @@ async def generate_grounded_reply(
         ).strip()
         if not text:
             raise ValueError("Empty completion from provider")
+        if _contains_unsafe_medical_language(text):
+            logger.warning(
+                "LLM output flagged for diagnosis/medication language — "
+                "templated fallback used instead."
+            )
+            inc("thrive_llm_calls_total", result="output_filtered")
+            return _STATE_FALLBACK[state]
         technique = next(
             (name for name in CBT_SCRIPTS if name.lower() in text.lower()), None
         )
