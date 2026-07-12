@@ -5,6 +5,8 @@ import pydantic
 import pytest
 
 from app.config import Settings
+from app.main import app
+from app.routers.auth import _otp_key
 
 from .conftest import login, register
 
@@ -124,6 +126,31 @@ async def test_revoked_refresh_rejected_after_logout(client):
         "/auth/refresh", json={"refresh_token": body["refresh_token"]}
     )
     assert res.status_code == 401
+
+
+async def test_otp_lockout_after_max_attempts(client):
+    """After 5 wrong codes, the OTP is invalidated even for the correct code —
+    a per-email brute-force lockout independent of the OTP's own TTL."""
+    email = "otp-lockout@example.com"
+    await register(client, email)
+    res = await client.post("/auth/forgot-password", json={"email": email})
+    assert res.status_code == 200
+
+    real_code = await app.state.cache.get_json(_otp_key(email))
+    assert real_code is not None
+
+    for _ in range(5):
+        res = await client.post(
+            "/auth/verify-otp", json={"email": email, "code": "000000"}
+        )
+        assert res.status_code == 400
+
+    # Locked out now — even the real code is rejected with the same message.
+    res = await client.post(
+        "/auth/verify-otp", json={"email": email, "code": real_code}
+    )
+    assert res.status_code == 400
+    assert res.json()["detail"] == "That code is incorrect or has expired."
 
 
 @pytest.mark.parametrize("secret", ["", "CHANGE_ME", "too-short"])

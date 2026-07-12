@@ -60,10 +60,17 @@ from ..utils import utcnow
 
 # OTP cache key + TTL for the password-reset flow.
 _OTP_TTL_SECONDS = 10 * 60
+# Per-email attempt cap: after this many wrong codes the OTP is invalidated
+# immediately, even if time remains on its TTL (brute-force lockout).
+_OTP_MAX_ATTEMPTS = 5
 
 
 def _otp_key(email: str) -> str:
     return f"pwreset_otp:{email}"
+
+
+def _otp_attempts_key(email: str) -> str:
+    return f"pwreset_attempts:{email}"
 
 
 logger = logging.getLogger("thrive-ai.auth")
@@ -312,6 +319,7 @@ async def forgot_password(
     if user is not None:
         code = f"{secrets.randbelow(1000000):06d}"
         await cache.set_json(_otp_key(email), code, _OTP_TTL_SECONDS)
+        await cache.set_json(_otp_attempts_key(email), 0, _OTP_TTL_SECONDS)
         if get_settings().ENV == "dev":
             logger.info(
                 "DEV password-reset OTP for %s: %s (emailed in prod)", email, code
@@ -327,15 +335,28 @@ async def verify_otp(
     cache: CacheClient = Depends(get_cache),
 ) -> VerifyOtpResponse:
     """Validate the OTP and return a short-lived signed reset token. The OTP is
-    single-use (deleted on success)."""
+    single-use (deleted on success). A per-email attempt counter locks out
+    further guesses after _OTP_MAX_ATTEMPTS wrong codes, even if time remains
+    on the OTP's TTL — the response is identical for locked-out, wrong-code,
+    and expired cases so no case is distinguishable to the caller."""
     email = body.email.strip().lower()
+    bad = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="That code is incorrect or has expired.",
+    )
+
+    attempts = int(await cache.get_json(_otp_attempts_key(email)) or 0)
+    if attempts >= _OTP_MAX_ATTEMPTS:
+        await cache.delete(_otp_key(email))
+        raise bad
+
     stored = await cache.get_json(_otp_key(email))
     if stored is None or str(stored) != body.code.strip():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="That code is incorrect or has expired.",
-        )
+        await cache.set_json(_otp_attempts_key(email), attempts + 1, _OTP_TTL_SECONDS)
+        raise bad
+
     await cache.delete(_otp_key(email))  # single-use
+    await cache.delete(_otp_attempts_key(email))
     return VerifyOtpResponse(reset_token=create_reset_token(email))
 
 
