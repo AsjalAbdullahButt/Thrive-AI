@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -68,13 +70,13 @@ class SignupStepThree extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onTermsChanged(!termsAccepted),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AnimatedContainer(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onTermsChanged(!termsAccepted),
+              child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 width: 22,
                 height: 22,
@@ -94,15 +96,42 @@ class SignupStepThree extends StatelessWidget {
                       )
                     : null,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'I agree to the Terms of Service and Privacy Policy.',
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
                   style: AppTypography.bodySmall,
+                  children: [
+                    TextSpan(
+                      text: 'I agree to the Terms of Service and ',
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => onTermsChanged(!termsAccepted),
+                    ),
+                    TextSpan(
+                      text: 'Privacy Policy',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.teal,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.teal,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.privacyPolicy,
+                            ),
+                    ),
+                    TextSpan(
+                      text: '.',
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => onTermsChanged(!termsAccepted),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );

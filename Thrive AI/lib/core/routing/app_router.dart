@@ -4,6 +4,7 @@ import '../../features/analytics/presentation/screens/analytics_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_verification_screen.dart';
+import '../../features/auth/presentation/screens/privacy_policy_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_flow_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
@@ -55,6 +56,8 @@ abstract final class AppRouter {
         );
       case AppRoutes.connectDevice:
         return _page(const ConnectDeviceScreen(), settings);
+      case AppRoutes.privacyPolicy:
+        return _page(const PrivacyPolicyScreen(), settings);
 
       // App shell.
       case AppRoutes.mainShell:

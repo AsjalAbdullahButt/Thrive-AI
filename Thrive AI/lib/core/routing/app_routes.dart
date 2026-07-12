@@ -9,6 +9,7 @@ abstract final class AppRoutes {
   static const String otp = '/otp';
   static const String resetPassword = '/reset-password';
   static const String connectDevice = '/connect-device';
+  static const String privacyPolicy = '/privacy-policy';
 
   // App shell (hosts the four persistent tabs).
   static const String mainShell = '/main';
