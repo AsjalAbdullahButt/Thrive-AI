@@ -1,13 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/config/api_base_url_override.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/section_title.dart';
@@ -43,6 +49,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
         (route) => false,
       ),
     );
+  }
+
+  Future<void> _applyApiBaseUrl(String? url) async {
+    await ApiBaseUrlOverride.instance.setApiBaseUrl(url);
+    ApiClient.instance.updateBaseUrl(ApiBaseUrlOverride.instance.apiBaseUrl);
+    if (!mounted) return;
+    setState(() {});
+    _snack('API server updated');
+  }
+
+  Future<void> _editApiBaseUrl() async {
+    final controller = TextEditingController(
+      text: ApiBaseUrlOverride.instance.apiBaseUrl,
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.smallRadius,
+        ),
+        title: Text('API Server (Debug)', style: AppTypography.title),
+        content: AppTextField(
+          controller: controller,
+          label: 'Base URL',
+          hint: AppConfig.apiBaseUrl,
+          keyboardType: TextInputType.url,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await _applyApiBaseUrl(null);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            },
+            child: Text(
+              'Reset',
+              style: AppTypography.cardTitle.copyWith(
+                color: AppColors.textSub,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              'Cancel',
+              style: AppTypography.cardTitle.copyWith(
+                color: AppColors.textSub,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              await _applyApiBaseUrl(controller.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            },
+            child: Text(
+              'Save',
+              style: AppTypography.cardTitle.copyWith(color: AppColors.teal),
+            ),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
   }
 
   @override
@@ -140,6 +210,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 24),
+                      const SectionTitle(title: 'Developer'),
+                      const SizedBox(height: 12),
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: SettingsTile(
+                          icon: LucideIcons.server,
+                          label: 'API Server',
+                          subtitle: ApiBaseUrlOverride.instance.apiBaseUrl,
+                          onTap: _editApiBaseUrl,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     OutlineButton(
                       label: 'Log Out',

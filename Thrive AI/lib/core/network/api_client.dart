@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../auth/auth_session.dart';
+import '../config/api_base_url_override.dart';
 import '../config/app_config.dart';
 import '../navigation/root_navigator.dart';
 import '../routing/app_routes.dart';
@@ -12,7 +13,8 @@ import '../theme/app_colors.dart';
 import 'api_exception.dart';
 
 /// The single typed HTTP client for the app. Wraps [Dio] with:
-///  - a base URL from [AppConfig] (override via --dart-define),
+///  - a base URL from [ApiBaseUrlOverride] (falls back to [AppConfig],
+///    itself overridable via --dart-define),
 ///  - a request interceptor that attaches `Authorization: Bearer <jwt>`,
 ///  - an error interceptor that maps failures to [ApiException] and, on a 401
 ///    for an authenticated request, clears the session and returns to the entry
@@ -27,7 +29,7 @@ class ApiClient {
     AuthSession.instance.addListener(_clearCache);
     _dio = Dio(
       BaseOptions(
-        baseUrl: AppConfig.apiBaseUrl,
+        baseUrl: ApiBaseUrlOverride.instance.apiBaseUrl,
         connectTimeout: const Duration(
           seconds: AppConfig.connectTimeoutSeconds,
         ),
@@ -208,6 +210,10 @@ class ApiClient {
   late final Dio _dio;
 
   Dio get dio => _dio;
+
+  /// Applies a new base URL to the live client (e.g. after a debug-only
+  /// override is changed in settings), without needing an app restart.
+  void updateBaseUrl(String baseUrl) => _dio.options.baseUrl = baseUrl;
 
   /// In-flight GET de-duplication: identical concurrent GETs share one Future.
   final Map<String, Future<Object?>> _inflight = {};

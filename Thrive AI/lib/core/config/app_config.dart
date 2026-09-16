@@ -27,4 +27,13 @@ abstract final class AppConfig {
     'GOOGLE_WEB_CLIENT_ID',
     defaultValue: '',
   );
+
+  /// Sentry DSN for client-side crash reporting (mirrors the backend's
+  /// SENTRY_DSN gating — see backend/app/observability.py). Empty => crash
+  /// reporting stays a local no-op (debugPrint only).
+  /// Provide via: --dart-define=SENTRY_DSN=https://xxxxx@sentry.io/xxxxx
+  static const String sentryDsn = String.fromEnvironment(
+    'SENTRY_DSN',
+    defaultValue: '',
+  );
 }

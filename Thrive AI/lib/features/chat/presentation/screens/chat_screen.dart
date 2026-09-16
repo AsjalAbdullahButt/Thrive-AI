@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/connectivity_service.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -263,24 +264,33 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.success,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Active now',
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.lavender,
-                                ),
-                              ),
-                            ],
+                          ListenableBuilder(
+                            listenable: ConnectivityService.instance,
+                            builder: (context, _) {
+                              final online =
+                                  !ConnectivityService.instance.isOffline;
+                              return Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: online
+                                          ? AppColors.success
+                                          : AppColors.textLight,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    online ? 'Active now' : 'Offline',
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.lavender,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ),

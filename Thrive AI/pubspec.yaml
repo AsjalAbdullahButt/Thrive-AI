@@ -71,6 +71,11 @@ dependencies:
   # demo mode alongside this.
   flutter_blue_plus: ^2.3.12
 
+  # ── Client-side crash reporting ──────────────────────────────────────────
+  # Mirrors the backend's Sentry usage (see backend/app/observability.py):
+  # active only when a DSN is configured, a no-op otherwise.
+  sentry_flutter: ^8.14.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
