@@ -6,16 +6,20 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/ble_heart_rate_card.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/wesad_stream_card.dart';
+import '../../../vitals/data/ble/ble_heart_rate_controller.dart';
 import '../../../vitals/data/wesad_stream_controller.dart';
 
-/// Wearable onboarding. The "Connect" action starts a session and streams a
-/// labelled WESAD replay through the real ML estimate endpoint, so the app's
-/// dashboard/vitals reflect genuine model output. (There is no real wearable;
-/// this is an honest, in-app-labelled simulation suitable for the demo.)
+/// Wearable onboarding. "Connect Device" attempts a real BLE connection to a
+/// nearby Heart Rate Service (0x180D) peripheral (generic BLE HR straps, Wear
+/// OS devices — NOT a real Apple Watch, which doesn't expose HR over BLE to
+/// third-party apps). "Demo Mode" streams a labelled WESAD replay through the
+/// real ML estimate endpoint instead, so the app's dashboard/vitals reflect
+/// genuine model output without a physical device.
 class ConnectDeviceScreen extends StatefulWidget {
   const ConnectDeviceScreen({super.key});
 
@@ -25,10 +29,12 @@ class ConnectDeviceScreen extends StatefulWidget {
 
 class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
   final WesadStreamController _stream = WesadStreamController();
+  final BleHeartRateController _ble = BleHeartRateController();
 
   @override
   void dispose() {
     _stream.dispose();
+    _ble.dispose();
     super.dispose();
   }
 
@@ -42,6 +48,7 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
 
   Future<void> _finish() async {
     await _stream.stop();
+    await _ble.stop();
     if (mounted) _enterApp();
   }
 
@@ -80,9 +87,13 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
               padding: const EdgeInsets.fromLTRB(20, 36, 20, 0),
               child: ResponsiveContent(
                 child: ListenableBuilder(
-                  listenable: _stream,
+                  listenable: Listenable.merge([_ble, _stream]),
                   builder: (context, _) {
-                    final streaming = _stream.streaming;
+                    final bleEngaged =
+                        _ble.phase != BleConnectionPhase.idle &&
+                        _ble.phase != BleConnectionPhase.disconnected;
+                    final wesadActive = _stream.streaming || _stream.latest != null;
+                    final finished = _ble.streaming || wesadActive;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -103,45 +114,67 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                         ),
                         const SizedBox(height: 28),
                         Text(
-                          'Apple Watch',
+                          'Wearable Device',
                           textAlign: TextAlign.center,
                           style: AppTypography.title,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'We use heart rate and HRV to detect stress and '
-                          'tailor recommendations.',
+                          'tailor recommendations. Works with generic BLE '
+                          'heart-rate straps and Wear OS watches — a real '
+                          'Apple Watch can’t share heart rate with '
+                          'third-party apps over Bluetooth.',
                           textAlign: TextAlign.center,
                           style: AppTypography.body,
                         ),
                         const SizedBox(height: 24),
-                        if (_stream.error != null && !streaming) ...[
-                          Text(
-                            _stream.error!,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body.copyWith(
-                              color: AppColors.danger,
+                        if (bleEngaged)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: BleHeartRateCard(controller: _ble),
+                          )
+                        else if (wesadActive) ...[
+                          if (_stream.error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Text(
+                                _stream.error!,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.body.copyWith(
+                                  color: AppColors.danger,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        if (streaming || _stream.latest != null)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 20),
                             child: WesadStreamCard(controller: _stream),
                           ),
-                        if (streaming)
+                        ],
+                        if (finished)
                           PrimaryButton(
                             label: 'Finish & continue',
                             leadingIcon: LucideIcons.check,
                             onPressed: _finish,
                           )
-                        else
+                        else if (bleEngaged)
+                          OutlineButton(
+                            label: 'Cancel',
+                            color: AppColors.danger,
+                            onPressed: _ble.stop,
+                          )
+                        else ...[
                           PrimaryButton(
-                            label: 'Connect Apple Watch',
+                            label: 'Connect Device',
                             leadingIcon: LucideIcons.watch,
-                            onPressed: () => _stream.start(),
+                            onPressed: _ble.connect,
                           ),
+                          const SizedBox(height: 12),
+                          OutlineButton(
+                            label: 'Demo Mode (simulated data)',
+                            onPressed: _stream.start,
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         OutlineButton(
                           label: 'Skip for now',

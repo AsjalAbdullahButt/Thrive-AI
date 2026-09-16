@@ -6,17 +6,20 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/ble_heart_rate_card.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/outline_button.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/wesad_stream_card.dart';
+import '../../../vitals/data/ble/ble_heart_rate_controller.dart';
 import '../../../vitals/data/wesad_stream_controller.dart';
 import '../../data/profile_static.dart';
 import '../../models/wearable_device.dart';
 
-/// Wearable status with mock sync / disconnect / reconnect actions.
+/// Wearable status: a real BLE Heart Rate Service connection by default, with
+/// the honest, explicitly-labelled WESAD-replay demo kept as an alternative.
 class WearableDeviceScreen extends StatefulWidget {
   const WearableDeviceScreen({super.key});
 
@@ -27,10 +30,12 @@ class WearableDeviceScreen extends StatefulWidget {
 class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
   WearableDevice _device = ProfileStatic.device;
   final WesadStreamController _stream = WesadStreamController();
+  final BleHeartRateController _ble = BleHeartRateController();
 
   @override
   void dispose() {
     _stream.dispose();
+    _ble.dispose();
     super.dispose();
   }
 
@@ -51,21 +56,22 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
     _snack('Vitals synced');
   }
 
-  Future<void> _toggleConnection() async {
-    final nowConnected = !_device.connected;
-    if (!nowConnected) {
-      final ok = await showConfirmDialog(
-        context,
-        title: 'Disconnect device?',
-        message: 'You’ll stop syncing vitals until you reconnect.',
-        confirmLabel: 'Disconnect',
-        destructive: true,
-      );
-      if (!ok) return;
-    }
+  /// Default "Connect Device" action: attempt a real BLE connection to a
+  /// nearby Heart Rate Service (0x180D) peripheral first.
+  void _connectReal() => _ble.connect();
+
+  Future<void> _disconnectReal() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Disconnect device?',
+      message: 'You’ll stop syncing vitals until you reconnect.',
+      confirmLabel: 'Disconnect',
+      destructive: true,
+    );
+    if (!ok) return;
+    await _ble.stop();
     if (!mounted) return;
-    setState(() => _device = _device.copyWith(connected: nowConnected));
-    _snack(nowConnected ? 'Device connected' : 'Device disconnected');
+    setState(() => _device = _device.copyWith(lastSync: 'Just now'));
   }
 
   @override
@@ -172,8 +178,28 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                     ),
                     const SizedBox(height: 24),
                     ListenableBuilder(
-                      listenable: _stream,
+                      listenable: Listenable.merge([_ble, _stream]),
                       builder: (context, _) {
+                        final bleEngaged =
+                            _ble.phase != BleConnectionPhase.idle &&
+                            _ble.phase != BleConnectionPhase.disconnected;
+                        if (bleEngaged) {
+                          final canDisconnect = _ble.streaming;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              BleHeartRateCard(controller: _ble),
+                              const SizedBox(height: 12),
+                              OutlineButton(
+                                label: canDisconnect ? 'Disconnect' : 'Cancel',
+                                color: AppColors.danger,
+                                onPressed: canDisconnect
+                                    ? _disconnectReal
+                                    : _ble.stop,
+                              ),
+                            ],
+                          );
+                        }
                         if (_stream.streaming || _stream.latest != null) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,28 +216,21 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                             ],
                           );
                         }
-                        if (_device.connected) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              PrimaryButton(
-                                label: 'Sync Now',
-                                leadingIcon: LucideIcons.refreshCw,
-                                onPressed: _sync,
-                              ),
-                              const SizedBox(height: 12),
-                              OutlineButton(
-                                label: 'Disconnect',
-                                color: AppColors.danger,
-                                onPressed: _toggleConnection,
-                              ),
-                            ],
-                          );
-                        }
-                        return PrimaryButton(
-                          label: 'Connect Device',
-                          leadingIcon: LucideIcons.watch,
-                          onPressed: _toggleConnection,
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            PrimaryButton(
+                              label: 'Connect Device',
+                              leadingIcon: LucideIcons.watch,
+                              onPressed: _connectReal,
+                            ),
+                            const SizedBox(height: 12),
+                            OutlineButton(
+                              label: 'Demo Mode (simulated data)',
+                              leadingIcon: LucideIcons.refreshCw,
+                              onPressed: _sync,
+                            ),
+                          ],
                         );
                       },
                     ),
