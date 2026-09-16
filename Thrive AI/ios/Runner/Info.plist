@@ -12,6 +12,8 @@
 	<string>Thrive AI uses your microphone for voice messages to the wellness assistant.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Thrive AI transcribes your voice so you can talk to the assistant hands-free.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Thrive AI connects to your Bluetooth heart-rate monitor to read live heart rate and HRV for stress detection.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

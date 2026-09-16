@@ -63,6 +63,14 @@ dependencies:
   # Drives the app-level "You're offline" banner (resilience, flaw #4).
   connectivity_plus: ^6.1.0
 
+  # ── Real wearable connection ─────────────────────────────────────────────
+  # BLE scan/connect to standard Heart Rate Service (0x180D) peripherals —
+  # generic BLE HR straps and Wear OS devices. NOT Apple Watch: it does not
+  # expose HR over BLE to third-party apps (HealthKit-only, a separate,
+  # non-BLE integration). The WESAD replay stays available as an explicit
+  # demo mode alongside this.
+  flutter_blue_plus: ^2.3.12
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
