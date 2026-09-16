@@ -56,6 +56,7 @@ from ..security import (
     revoked_key,
     verify_password,
 )
+from ..services.email_service import get_email_service
 from ..utils import utcnow
 
 # OTP cache key + TTL for the password-reset flow.
@@ -310,8 +311,9 @@ async def forgot_password(
     cache: CacheClient = Depends(get_cache),
 ) -> ForgotPasswordResponse:
     """Issue a 6-digit OTP for a known email. The response is always generic
-    (no user enumeration). In dev the code is logged to the server console; in
-    prod it would be emailed (documented future step — no email dependency)."""
+    (no user enumeration). Delivery goes through EmailService (console-logs in
+    dev, emails via the configured provider in prod); a send failure is logged
+    and swallowed — the OTP is still valid and the response stays generic."""
     email = body.email.strip().lower()
     user = (
         await db.execute(select(User).where(User.email == email))
@@ -320,9 +322,14 @@ async def forgot_password(
         code = f"{secrets.randbelow(1000000):06d}"
         await cache.set_json(_otp_key(email), code, _OTP_TTL_SECONDS)
         await cache.set_json(_otp_attempts_key(email), 0, _OTP_TTL_SECONDS)
-        if get_settings().ENV == "dev":
-            logger.info(
-                "DEV password-reset OTP for %s: %s (emailed in prod)", email, code
+        try:
+            await get_email_service().send_otp_email(email, code)
+        except Exception as e:  # noqa: BLE001 — never break forgot-password
+            logger.warning(
+                "Password-reset email send failed for %s (%s: %s) — OTP remains valid.",
+                email,
+                type(e).__name__,
+                str(e)[:120],
             )
     return ForgotPasswordResponse()
 

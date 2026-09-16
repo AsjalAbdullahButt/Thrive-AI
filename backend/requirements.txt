@@ -59,6 +59,8 @@ sentry-sdk>=2.0,<3.0
 alembic==1.18.5
 
 # ── Tests ──────────────────────────────────────────────────────────────────
+# httpx is also used at runtime by app/services/email_service.py's
+# ResendEmailService (a direct REST call — no separate `resend` SDK needed).
 pytest==9.1.1
 pytest-asyncio==1.4.0
 pytest-cov==6.0.0

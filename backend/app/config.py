@@ -92,6 +92,15 @@ class Settings(BaseSettings):
     # Empty by default => the route returns 404 and is invisible (flaw #6).
     ADMIN_API_KEY: str = ""
 
+    # Password-reset email delivery. "console" (default, dev) logs the OTP
+    # instead of sending mail — the app refuses to boot with this in prod
+    # (validated below), since a real user could never retrieve their code.
+    # "resend" sends via the Resend HTTP API.
+    EMAIL_PROVIDER: str = "console"
+    RESEND_API_KEY: str = ""
+    # Verified sender, e.g. "Thrive AI <noreply@yourdomain.com>".
+    EMAIL_FROM: str = ""
+
     # Map the model's raw class labels -> the semantic stress_state the chat
     # layer consumes. The label semantics {0: baseline, 1: stress, 2: amusement}
     # are validated against the trained artifact by backend/tests/
@@ -201,6 +210,29 @@ class Settings(BaseSettings):
                 raise ValueError(
                     f"CHAT_ENCRYPTION_KEY is not a valid Fernet key: {e}"
                 ) from e
+        return self
+
+    @model_validator(mode="after")
+    def _validate_email_provider(self) -> Settings:
+        """Refuse to boot in prod with the no-op console email provider (a
+        real user could never retrieve a password-reset OTP), and require the
+        provider's credentials whenever it's actually selected."""
+        provider = (self.EMAIL_PROVIDER or "console").strip().lower()
+        if provider not in {"console", "resend"}:
+            raise ValueError("EMAIL_PROVIDER must be 'console' or 'resend'.")
+        self.EMAIL_PROVIDER = provider
+        if provider == "console" and self.ENV == "prod":
+            raise ValueError(
+                "EMAIL_PROVIDER is 'console' in prod — password-reset OTPs "
+                "would only be logged, never delivered. Set "
+                "EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM."
+            )
+        if provider == "resend" and not (
+            self.RESEND_API_KEY.strip() and self.EMAIL_FROM.strip()
+        ):
+            raise ValueError(
+                "EMAIL_PROVIDER=resend requires RESEND_API_KEY and EMAIL_FROM."
+            )
         return self
 
 
