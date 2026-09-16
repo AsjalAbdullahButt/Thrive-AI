@@ -20,8 +20,10 @@ import '../widgets/period_selector.dart';
 import '../widgets/trend_chart.dart';
 
 /// Trends screen — period-switchable wellness chart with metric summaries.
-/// The 7-day (week) series is driven by the live stress data; month/quarter and
-/// sleep keep their mock series (the backend has no source for them).
+/// Week is the live 7-day stress series; month/quarter are real weekly
+/// averages derived from session history (AnalyticsRepository) when there's
+/// enough of it, falling back to a demo-badged mock series otherwise. Sleep
+/// has no backend source at all yet and always carries the badge.
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key, this.load});
 
@@ -70,23 +72,32 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
     return pts;
   }
 
-  List<TrendPoint> _stressPoints(ChartPeriod period) {
-    if (period == ChartPeriod.week) {
-      final live = _liveStressWeek();
-      if (live.isNotEmpty) return live;
+  /// Real stress points for `period`, or null when there isn't enough live
+  /// data to show one (week with no readings yet, month/quarter with too
+  /// little session history) — the caller falls back to the mock series.
+  List<TrendPoint>? _realStressPoints(ChartPeriod period) {
+    switch (period) {
+      case ChartPeriod.week:
+        final live = _liveStressWeek();
+        return live.isEmpty ? null : live;
+      case ChartPeriod.month:
+        return widget.data.monthlyStressSeries;
+      case ChartPeriod.quarter:
+        return widget.data.quarterlyStressSeries;
     }
-    return AnalyticsMock.stress(period);
   }
 
+  bool _hasRealDataFor(ChartPeriod period) => _realStressPoints(period) != null;
+
+  List<TrendPoint> _stressPoints(ChartPeriod period) =>
+      _realStressPoints(period) ?? AnalyticsMock.stress(period);
+
   List<TrendPoint> _wellnessPoints(ChartPeriod period) {
-    if (period == ChartPeriod.week) {
-      final live = _liveStressWeek();
-      if (live.isNotEmpty) {
-        return [
-          for (final p in live)
-            TrendPoint(label: p.label, value: 100 - p.value),
-        ];
-      }
+    final real = _realStressPoints(period);
+    if (real != null) {
+      return [
+        for (final p in real) TrendPoint(label: p.label, value: 100 - p.value),
+      ];
     }
     return AnalyticsMock.wellness(period);
   }
@@ -103,9 +114,9 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
     final wellnessValue = liveStress != null
         ? (100 - (liveStress * 100).round()).toString()
         : '—';
-    // Charts/values are live only for the week period with real readings.
-    final trendIsDemo =
-        _period != ChartPeriod.week || _liveStressWeek().isEmpty;
+    // The Trend chart + Wellness/Stress cards are live only when the
+    // selected period has real data behind it (see _realStressPoints).
+    final trendIsDemo = !_hasRealDataFor(_period);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),

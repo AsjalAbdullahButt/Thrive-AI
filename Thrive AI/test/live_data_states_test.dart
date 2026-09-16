@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:thrive_ai/core/network/api_exception.dart';
+import 'package:thrive_ai/features/analytics/data/analytics_repository.dart';
+import 'package:thrive_ai/features/analytics/models/trend_point.dart';
+import 'package:thrive_ai/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:thrive_ai/features/dashboard/data/dashboard_repository.dart';
 import 'package:thrive_ai/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:thrive_ai/features/dashboard/presentation/widgets/quick_log_sheet.dart';
@@ -225,6 +228,103 @@ void main() {
       // Trend + Recent Readings badges remain (series/history are still
       // sample data); the hero header is live so it carries no badge.
       expect(find.byType(DemoBadge), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Analytics badges the Trend chart + Wellness/Stress cards as Demo when '
+    'there is no live data at all (Sleep always carries its own badge too)',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          AnalyticsScreen(
+            load: () async => AnalyticsData(
+              weeklySeries: const [],
+              sessions: [
+                SessionData(sessionId: 's1', userId: 'u1', startTime: DateTime(2024, 1, 1)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // Trend title + Wellness card + Stress card + Sleep card.
+      expect(find.byType(DemoBadge), findsNWidgets(4));
+    },
+  );
+
+  testWidgets(
+    'Analytics does not badge the Trend chart or Wellness/Stress cards on '
+    'the week period when there are real stress readings',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          AnalyticsScreen(
+            load: () async => AnalyticsData(
+              weeklySeries: [
+                DailyStress(day: DateTime(2024, 1, 1), avgStress: 0.4, readingCount: 2),
+              ],
+              sessions: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // Sleep is the only card with no backend source — one badge remains.
+      expect(find.byType(DemoBadge), findsOneWidget);
+      expect(find.text('Sleep'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Analytics does not badge the 1M period when there is enough session '
+    'history for a real weekly-bucketed series',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          AnalyticsScreen(
+            load: () async => AnalyticsData(
+              weeklySeries: const [],
+              sessions: [
+                SessionData(sessionId: 's1', userId: 'u1', startTime: DateTime(2024, 1, 1)),
+              ],
+              monthlyStressSeries: const [TrendPoint(label: 'W1', value: 40)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('1M'));
+      await tester.pumpAndSettle();
+      // Sleep is still mock; Wellness/Stress/Trend are real for this period.
+      expect(find.byType(DemoBadge), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Analytics keeps the Demo badge on the 1M period when there is not '
+    'enough session history to fill a single weekly bucket',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          AnalyticsScreen(
+            load: () async => AnalyticsData(
+              weeklySeries: const [],
+              sessions: [
+                SessionData(sessionId: 's1', userId: 'u1', startTime: DateTime(2024, 1, 1)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('1M'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DemoBadge), findsNWidgets(4));
     },
   );
 }

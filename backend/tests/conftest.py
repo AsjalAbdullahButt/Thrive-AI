@@ -8,6 +8,7 @@ suite never needs MySQL, Redis, a .env file, or the ML artifact:
 - the cache is the in-process fallback, the guardrail is the heuristic one,
 - the rate limiter is disabled by default (test_rate_limit re-enables it).
 """
+
 from __future__ import annotations
 
 import os
@@ -69,9 +70,7 @@ async def client(tmp_path):
     limiter.enabled = False  # test_rate_limit flips this on explicitly
 
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(
-        transport=transport, base_url="http://testserver"
-    ) as c:
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
         yield c
 
     app.dependency_overrides.clear()
@@ -79,14 +78,35 @@ async def client(tmp_path):
     await engine.dispose()
 
 
-async def register(client: httpx.AsyncClient, email: str, password: str = "Passw0rd123", name: str = "Test User") -> httpx.Response:
+@pytest_asyncio.fixture()
+async def db_session(client):
+    """A direct DB session against the same per-test SQLite engine `client`
+    just wired up — for seeding rows the API has no way to create without a
+    dependency the shared client doesn't load (e.g. physiological readings,
+    which normally require the real ML model via /physiological/estimate)."""
+    agen = app.dependency_overrides[get_db]()
+    session = await agen.__anext__()
+    try:
+        yield session
+    finally:
+        await agen.aclose()
+
+
+async def register(
+    client: httpx.AsyncClient,
+    email: str,
+    password: str = "Passw0rd123",
+    name: str = "Test User",
+) -> httpx.Response:
     return await client.post(
         "/auth/register",
         json={"name": name, "email": email, "password": password},
     )
 
 
-async def login(client: httpx.AsyncClient, email: str, password: str = "Passw0rd123") -> dict:
+async def login(
+    client: httpx.AsyncClient, email: str, password: str = "Passw0rd123"
+) -> dict:
     res = await client.post("/auth/login", json={"email": email, "password": password})
     assert res.status_code == 200, res.text
     return res.json()

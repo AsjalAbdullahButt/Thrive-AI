@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import pydantic
 import pytest
+from sqlalchemy import delete
 
 from app.config import Settings
 from app.main import app
+from app.models import User
 from app.routers.auth import _otp_key
 
 from .conftest import login, register
@@ -160,3 +162,88 @@ def test_weak_jwt_secret_refuses_boot(secret):
             JWT_SECRET=secret,
             _env_file=None,
         )
+
+
+async def test_refresh_rejects_a_valid_token_for_a_deleted_user(client, db_session):
+    """The refresh token itself is still valid (unrevoked, current family gen),
+    but the user it names no longer exists in the DB — the 401 branch at
+    auth.py's `if user is None` inside /auth/refresh."""
+    email = "ghost@example.com"
+    await register(client, email)
+    body = await login(client, email)
+
+    await db_session.execute(delete(User).where(User.email == email))
+    await db_session.commit()
+
+    res = await client.post(
+        "/auth/refresh", json={"refresh_token": body["refresh_token"]}
+    )
+    assert res.status_code == 401
+    assert res.json()["detail"] == "User not found"
+
+
+async def test_forgot_password_email_send_failure_is_logged_and_swallowed(
+    client, monkeypatch
+):
+    """A provider error must never break forgot-password's generic response,
+    and the OTP it already cached stays valid (Policy: never break this
+    endpoint on a delivery failure)."""
+    import app.routers.auth as auth_module
+
+    class _FailingEmailService:
+        async def send_otp_email(self, to, code):
+            raise RuntimeError("provider unreachable")
+
+    monkeypatch.setattr(auth_module, "get_email_service", lambda: _FailingEmailService())
+
+    email = "email-fail@example.com"
+    await register(client, email)
+    res = await client.post("/auth/forgot-password", json={"email": email})
+    assert res.status_code == 200
+
+    real_code = await app.state.cache.get_json(_otp_key(email))
+    assert real_code is not None
+
+    res = await client.post("/auth/verify-otp", json={"email": email, "code": real_code})
+    assert res.status_code == 200
+
+
+async def test_reset_password_full_flow_then_login_with_new_password(client):
+    email = "reset-flow@example.com"
+    await register(client, email, password="OldPassw0rd1")
+    res = await client.post("/auth/forgot-password", json={"email": email})
+    assert res.status_code == 200
+
+    real_code = await app.state.cache.get_json(_otp_key(email))
+    assert real_code is not None
+
+    verify = await client.post(
+        "/auth/verify-otp", json={"email": email, "code": real_code}
+    )
+    assert verify.status_code == 200
+    reset_token = verify.json()["reset_token"]
+
+    reset = await client.post(
+        "/auth/reset-password",
+        json={"reset_token": reset_token, "new_password": "NewPassw0rd1"},
+    )
+    assert reset.status_code == 200
+    assert reset.json()["detail"] == "Your password has been reset. Please sign in."
+
+    # Old password no longer works; the new one does.
+    bad = await client.post(
+        "/auth/login", json={"email": email, "password": "OldPassw0rd1"}
+    )
+    assert bad.status_code == 401
+    ok = await client.post(
+        "/auth/login", json={"email": email, "password": "NewPassw0rd1"}
+    )
+    assert ok.status_code == 200
+
+
+async def test_reset_password_rejects_an_invalid_token(client):
+    res = await client.post(
+        "/auth/reset-password",
+        json={"reset_token": "not-a-real-reset-token", "new_password": "NewPassw0rd1"},
+    )
+    assert res.status_code == 400
