@@ -237,10 +237,14 @@ async def generate_grounded_reply(
             *(history or []),
             {"role": "user", "content": message},
         ]
-        resp = await client.chat.completions.create(
+        resp = await client.chat.completions.create(  # type: ignore[call-overload]
             model=settings.LLM_MODEL,
-            max_tokens=400,
-            messages=messages,  # type: ignore[arg-type]
+            max_tokens=600,
+            # gpt-oss models reason before answering; without capping effort,
+            # a short reply can burn the whole token budget on hidden
+            # reasoning and come back empty (Groq's own reasoning_effort knob).
+            reasoning_effort="low",
+            messages=messages,
         )
         text = (resp.choices[0].message.content or "").strip()
         if not text:

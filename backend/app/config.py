@@ -54,7 +54,11 @@ class Settings(BaseSettings):
     # LLM provider (optional — chat falls back to local CBT scripts)
     LLM_PROVIDER: str = "groq"
     GROQ_API_KEY: str = ""
-    LLM_MODEL: str = "llama-3.3-70b-versatile"
+    # openai/gpt-oss-120b: Groq's current flagship general-purpose model
+    # (llama-3.3-70b-versatile was retired from Groq's lineup). It's a
+    # reasoning model — llm_service.py passes reasoning_effort="low" so its
+    # hidden reasoning tokens don't crowd out the actual reply.
+    LLM_MODEL: str = "openai/gpt-oss-120b"
     # Per-user daily cap on LLM provider calls (flaw #11). Beyond this the chat
     # returns the CBT fallback instead of calling the provider — bounds cost.
     # Counter lives in the existing CacheClient (Redis or in-process). <=0
