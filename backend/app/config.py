@@ -62,9 +62,10 @@ class Settings(BaseSettings):
     # Per-user daily cap on LLM provider calls (flaw #11). Beyond this the chat
     # returns the CBT fallback instead of calling the provider — bounds cost.
     # Counter lives in the existing CacheClient (Redis or in-process). <=0
-    # disables. Groq's free tier caps llama-3.3-70b-versatile at 1,000
-    # requests/day per API key (shared across ALL users of this deployment,
-    # not per-user) — 100/user/day is still a sane per-user ceiling to keep a
+    # disables. Verified against the live API: Groq's free tier caps
+    # openai/gpt-oss-120b at 1,000 requests/day and 8,000 tokens/minute per
+    # API key (shared across ALL users of this deployment, not per-user) —
+    # 100/user/day is still a sane per-user ceiling to keep a
     # single heavy user from exhausting the shared daily budget.
     LLM_DAILY_CAP: int = 100
 
