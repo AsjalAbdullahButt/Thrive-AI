@@ -79,7 +79,7 @@ async def test_physio_ingest_grounds_chat(client, ml_loaded):
     assert 0.0 <= est_body["estimated_stress"] <= 1.0
     assert est_body["calibrated"] is False  # calibration flag off by default
 
-    # Chat on the same session — no ANTHROPIC_API_KEY in tests, so the grounded
+    # Chat on the same session — no GROQ_API_KEY in tests, so the grounded
     # templated fallback is used, but the stress_state must be resolved from the
     # reading we just ingested (proving the ingest grounded the chat).
     chat = await client.post(

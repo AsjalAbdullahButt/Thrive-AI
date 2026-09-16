@@ -24,7 +24,7 @@ A trained **Random Forest** stress classifier turns heart-rate and skin-conducta
 ## ✨ Features
 
 - 📊 **Real-time stress monitoring** — physiological readings scored by the ML model, with wellness score, mood tags, and 7-day trend charts.
-- 🤖 **Conversational AI assistant** — context-aware chat grounded in your current stress state (Anthropic LLM with a local CBT fallback, so it always answers).
+- 🤖 **Conversational AI assistant** — context-aware, multi-turn chat grounded in your current stress state (Groq LLM with a local CBT fallback, so it always answers).
 - 🛟 **Crisis safety guardrail** — every message is screened (leetspeak-proof normalization) before the LLM; crisis language gets an immediate referral response and an encrypted audit trail.
 - 📱 **Mobile-first experience** — sessions, vitals, analytics, notifications derived from live data, guided breathing, and a clearly-labelled simulated sensor stream (WESAD replay) for demos.
 - 🔐 **Security by default** — JWT + rotating refresh tokens, bcrypt, Fernet-encrypted chat at rest, rate limiting, security headers, and strict startup-safety checks.
@@ -39,7 +39,7 @@ A trained **Random Forest** stress classifier turns heart-rate and skin-conducta
 | 🚀 Backend | FastAPI (async) · SQLAlchemy 2.x · Alembic migrations |
 | 🛢️ Database | MySQL 8.0+ (async via `aiomysql`) |
 | ⚡ Cache | Redis (optional in dev, **required in prod** — see below) |
-| 🤖 LLM | Anthropic API (optional — local CBT script fallback) |
+| 🤖 LLM | Groq API (optional — local CBT script fallback) |
 | 📱 App | Flutter · Dio · `flutter_secure_storage` · Google Sign-In |
 | 🛡️ Hardening | `slowapi` rate limiting · Fernet encryption at rest · security headers |
 
@@ -110,7 +110,7 @@ Open `.env` and set:
   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
   ```
 
-Everything else (Redis, Anthropic key, admin key) is **optional** — the app degrades gracefully without them.
+Everything else (Redis, Groq key, admin key) is **optional** — the app degrades gracefully without them.
 
 **d. Create the schema and start the server**
 
@@ -196,7 +196,7 @@ The essentials:
 | `JWT_SECRET` | ✅ | ≥32-char signing secret |
 | `CHAT_ENCRYPTION_KEY` | prod | Fernet key for chat-at-rest |
 | `GOOGLE_WEB_CLIENT_ID` | – | Web OAuth client id for Google Sign-In |
-| `ANTHROPIC_API_KEY` | – | LLM provider (falls back to local CBT scripts) |
+| `GROQ_API_KEY` | – | LLM provider (falls back to local CBT scripts) |
 | `ADMIN_API_KEY` | – | Guards `GET /admin/safety-events` (404 when unset) |
 | `SENTRY_DSN` | – | Optional error tracking (no-op when unset) |
 | `PER_USER_CALIBRATION` | – | Enable per-user z-score calibration (off by default) |

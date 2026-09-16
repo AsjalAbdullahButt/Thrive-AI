@@ -48,7 +48,7 @@ numpy>=1.26
 pandas>=2.2
 
 # ── LLM provider (optional; chat falls back to local CBT library if absent) ─
-anthropic>=0.40
+groq>=0.13
 
 # ── Observability (Phase 6) ────────────────────────────────────────────────
 # Error tracking is OPTIONAL: the app imports sentry_sdk lazily and no-ops when

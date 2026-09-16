@@ -52,12 +52,16 @@ class Settings(BaseSettings):
     GOOGLE_WEB_CLIENT_ID: str = ""
 
     # LLM provider (optional — chat falls back to local CBT scripts)
-    LLM_PROVIDER: str = "anthropic"
-    ANTHROPIC_API_KEY: str = ""
-    LLM_MODEL: str = "claude-haiku-4-5-20251001"
+    LLM_PROVIDER: str = "groq"
+    GROQ_API_KEY: str = ""
+    LLM_MODEL: str = "llama-3.3-70b-versatile"
     # Per-user daily cap on LLM provider calls (flaw #11). Beyond this the chat
     # returns the CBT fallback instead of calling the provider — bounds cost.
-    # Counter lives in the existing CacheClient (Redis or in-process). <=0 disables.
+    # Counter lives in the existing CacheClient (Redis or in-process). <=0
+    # disables. Groq's free tier caps llama-3.3-70b-versatile at 1,000
+    # requests/day per API key (shared across ALL users of this deployment,
+    # not per-user) — 100/user/day is still a sane per-user ceiling to keep a
+    # single heavy user from exhausting the shared daily budget.
     LLM_DAILY_CAP: int = 100
 
     # Safety guardrail: "heuristic" (default) or "distilbert" (future slot)

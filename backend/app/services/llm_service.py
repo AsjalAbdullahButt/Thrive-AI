@@ -1,10 +1,12 @@
 """LLM chat service with a local CBT fallback.
 
-`generate_grounded_reply` calls the configured LLM provider (Anthropic), grounded
-by the model's inferred stress_state. If no API key is configured, the per-user
-daily cap is hit, or the call errors, it falls back to a warm templated reply
-(with `technique_delivered` set where relevant) — the chat endpoint never breaks
-(Policy 4). The provider sits behind a tiny interface so it can be swapped.
+`generate_grounded_reply` calls the configured LLM provider (Groq, OpenAI-
+compatible chat-completions API), grounded by the model's inferred
+stress_state and recent conversation history. If no API key is configured,
+the per-user daily cap is hit, or the call errors (including a Groq free-tier
+429), it falls back to a warm templated reply (with `technique_delivered` set
+where relevant) — the chat endpoint never breaks (Policy 4). The provider sits
+behind a tiny interface so it can be swapped.
 
 Guardrails baked into the system prompt: non-clinical wellness companion, never
 diagnoses, never recommends medication.
@@ -198,19 +200,25 @@ async def generate_grounded_reply(
     *,
     user_id: str | None = None,
     cache: CacheClient | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> tuple[str, str | None]:
     """Return (assistant_text, technique) grounded by the model's stress_state.
 
-    On a missing API key, an exceeded per-user daily cap, or any provider error,
-    degrade to a warm templated reply keyed off stress_state — the chat endpoint
-    never raises (Policy 4).
+    `history` is prior turns for this session, oldest first, as
+    `{"role": "user" | "assistant", "content": ...}` dicts (e.g. from
+    `ChatInteraction` rows) — included ahead of the current message so replies
+    stay coherent across a conversation instead of being single-shot.
+
+    On a missing API key, an exceeded per-user daily cap, or any provider error
+    (including a Groq free-tier 429), degrade to a warm templated reply keyed
+    off stress_state — the chat endpoint never raises (Policy 4).
     """
     state = stress_state if stress_state in _STATE_FALLBACK else "unknown"
     settings = get_settings()
-    api_key = (settings.ANTHROPIC_API_KEY or "").strip()
+    api_key = (settings.GROQ_API_KEY or "").strip()
 
     if not api_key:
-        logger.info("No ANTHROPIC_API_KEY — grounded CBT fallback (%s).", state)
+        logger.info("No GROQ_API_KEY — grounded CBT fallback (%s).", state)
         inc("thrive_llm_calls_total", result="fallback")
         return _STATE_FALLBACK[state]
 
@@ -221,20 +229,20 @@ async def generate_grounded_reply(
     await _bump_llm_quota(cache, user_id)
 
     try:
-        from anthropic import AsyncAnthropic
+        from groq import AsyncGroq
 
-        client = AsyncAnthropic(api_key=api_key)
-        resp = await client.messages.create(
+        client = AsyncGroq(api_key=api_key)
+        messages = [
+            {"role": "system", "content": _grounded_system_prompt(state, confidence)},
+            *(history or []),
+            {"role": "user", "content": message},
+        ]
+        resp = await client.chat.completions.create(
             model=settings.LLM_MODEL,
             max_tokens=400,
-            system=_grounded_system_prompt(state, confidence),
-            messages=[{"role": "user", "content": message}],
+            messages=messages,  # type: ignore[arg-type]
         )
-        text = "".join(
-            getattr(block, "text", "")
-            for block in resp.content
-            if getattr(block, "type", "") == "text"
-        ).strip()
+        text = (resp.choices[0].message.content or "").strip()
         if not text:
             raise ValueError("Empty completion from provider")
         if _contains_unsafe_medical_language(text):

@@ -39,6 +39,38 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # Length of the (encrypted) message excerpt stored in the crisis audit trail.
 _EXCERPT_LEN = 500
 
+# How many prior turns (user+assistant pairs) to include as LLM context, so a
+# conversation stays coherent instead of being single-shot. Kept small to bound
+# prompt size/cost on Groq's free tier.
+_HISTORY_TURNS = 6
+
+
+async def _fetch_recent_history(
+    db: AsyncSession, session_id: str
+) -> list[dict[str, str]]:
+    """Return the last `_HISTORY_TURNS` non-crisis turns for `session_id` as
+    chronological {"role", "content"} messages, ready to prepend to the LLM
+    call. Crisis turns are excluded — that reply is a fixed safety script, not
+    something the model should imitate or build on."""
+    rows = (
+        (
+            await db.execute(
+                select(ChatInteraction)
+                .where(ChatInteraction.session_id == session_id)
+                .where(ChatInteraction.safety_flag.is_(False))
+                .order_by(ChatInteraction.timestamp.desc())
+                .limit(_HISTORY_TURNS)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    messages: list[dict[str, str]] = []
+    for row in reversed(rows):
+        messages.append({"role": "user", "content": row.user_message})
+        messages.append({"role": "assistant", "content": row.ai_response})
+    return messages
+
 
 async def _resolve_chat_session(
     db: AsyncSession, user_id: str, session_id: str | None
@@ -163,9 +195,11 @@ async def _process_turn(
         return CRISIS_RESPONSE, True
 
     # Safe path: model-grounded LLM with templated fallback (never raises).
-    # user_id + cache thread through for the per-user daily LLM cost guard.
+    # user_id + cache thread through for the per-user daily LLM cost guard;
+    # history gives the provider prior turns so replies stay coherent.
+    history = await _fetch_recent_history(db, session.session_id)
     reply, technique = await generate_grounded_reply(
-        message, stress_state, confidence, user_id=user_id, cache=cache
+        message, stress_state, confidence, user_id=user_id, cache=cache, history=history
     )
     db.add(
         ChatInteraction(

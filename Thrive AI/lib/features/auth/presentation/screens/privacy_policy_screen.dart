@@ -89,8 +89,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       icon: LucideIcons.messageCircleWarning,
                       body:
                           'When you chat with the AI companion, the text of your '
-                          'message is sent to Anthropic (maker of the Claude AI '
-                          'models) so it can generate a reply. Anthropic processes '
+                          'message is sent to Groq (which hosts the Llama AI '
+                          'models we use) so it can generate a reply. Groq processes '
                           'that message under its own terms — we do not control '
                           'how its infrastructure handles data once it receives '
                           'the request. If the AI provider is unreachable or not '
