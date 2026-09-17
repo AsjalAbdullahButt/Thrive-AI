@@ -31,6 +31,13 @@ PyJWT>=2.9.0,<3.0
 bcrypt>=4.1.0
 # Google Sign-In: server-side ID-token verification (no Firebase).
 google-auth>=2.30,<3.0
+# google.auth.transport.requests (used by the /auth/google verifier) needs
+# this at import time, but google-auth doesn't declare it as a hard
+# dependency — only via its optional `[requests]` extra. Without it here,
+# a clean install (CI) raises ImportError on first Google sign-in attempt
+# even though it works locally if `requests` happens to already be present
+# from another package.
+requests>=2.31
 # Rate limiting / abuse protection (per-route throttles; in-memory storage).
 slowapi>=0.1.9
 # Symmetric encryption (Fernet) for chat content at rest. Already present as a
