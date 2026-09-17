@@ -217,7 +217,7 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                               unit: vital.unit,
                             ),
                             if (i < vital.recent.length - 1)
-                              const Divider(height: 1, color: AppColors.border),
+                              Divider(height: 1, color: AppColors.border),
                           ],
                         ],
                       ),

@@ -122,7 +122,7 @@ class _ProfileBody extends StatelessWidget {
                             AppRoutes.personalDetails,
                           ),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         ProfileMenuItem(
                           icon: LucideIcons.fileText,
                           label: 'Medical History',
@@ -131,7 +131,7 @@ class _ProfileBody extends StatelessWidget {
                             AppRoutes.medicalHistory,
                           ),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         ProfileMenuItem(
                           icon: LucideIcons.watch,
                           label: 'Wearable Device',
@@ -140,7 +140,7 @@ class _ProfileBody extends StatelessWidget {
                             AppRoutes.wearableDevice,
                           ),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         ProfileMenuItem(
                           icon: LucideIcons.settings,
                           label: 'Settings',

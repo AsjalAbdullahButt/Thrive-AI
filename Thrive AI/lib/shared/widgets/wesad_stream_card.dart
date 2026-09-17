@@ -91,7 +91,7 @@ class WesadStreamCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.info,
                 size: 13,
                 color: AppColors.textLight,

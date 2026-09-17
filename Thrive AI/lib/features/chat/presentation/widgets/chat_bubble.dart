@@ -84,7 +84,7 @@ class ChatBubble extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.rotateCw,
                       size: 12,
                       color: AppColors.danger,

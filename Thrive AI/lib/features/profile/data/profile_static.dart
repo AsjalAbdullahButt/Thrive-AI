@@ -17,10 +17,10 @@ abstract final class ProfileStatic {
   static const String height = '—';
   static const String weight = '—';
 
-  static const List<WellnessRingData> rings = [
-    WellnessRingData(label: 'Mental', value: 80, color: AppColors.teal),
+  static List<WellnessRingData> get rings => [
+    const WellnessRingData(label: 'Mental', value: 80, color: AppColors.teal),
     WellnessRingData(label: 'Stress', value: 64, color: AppColors.warning),
-    WellnessRingData(label: 'Sleep', value: 75, color: AppColors.slate),
+    const WellnessRingData(label: 'Sleep', value: 75, color: AppColors.slate),
   ];
 
   static const WearableDevice device = WearableDevice(

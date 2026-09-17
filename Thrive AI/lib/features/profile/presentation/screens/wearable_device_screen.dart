@@ -167,7 +167,7 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                             label: 'Battery',
                             value: '${_device.battery}%',
                           ),
-                          const Divider(height: 1, color: AppColors.border),
+                          Divider(height: 1, color: AppColors.border),
                           _StatRow(
                             icon: LucideIcons.refreshCw,
                             label: 'Last Sync',

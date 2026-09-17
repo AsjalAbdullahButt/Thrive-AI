@@ -94,37 +94,37 @@ class _DetailsBody extends StatelessWidget {
                           value: email,
                           icon: LucideIcons.mail,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         const InfoRow(
                           label: 'Phone',
                           value: ProfileStatic.phone,
                           icon: LucideIcons.phone,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Age',
                           value: age != null ? '$age' : '—',
                           icon: LucideIcons.calendar,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         InfoRow(
                           label: 'Gender',
                           value: gender,
                           icon: LucideIcons.user,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         const InfoRow(
                           label: 'Blood Type',
                           value: ProfileStatic.bloodType,
                           icon: LucideIcons.droplet,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         const InfoRow(
                           label: 'Height',
                           value: ProfileStatic.height,
                           icon: LucideIcons.ruler,
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        Divider(height: 1, color: AppColors.border),
                         const InfoRow(
                           label: 'Weight',
                           value: ProfileStatic.weight,
@@ -220,7 +220,7 @@ class _DetailsBody extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           LucideIcons.chevronRight,
                           color: AppColors.textLight,
                           size: 20,

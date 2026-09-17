@@ -12,6 +12,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_header.dart';
@@ -31,7 +32,48 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notifications = true;
   bool _biometrics = false;
-  bool _darkMode = false;
+
+  static String _themeModeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'System',
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+  };
+
+  Future<void> _pickThemeMode() async {
+    final current = ThemeController.instance.mode;
+    final selected = await showDialog<ThemeMode>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.cardBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.smallRadius,
+        ),
+        title: Text('Appearance', style: AppTypography.title),
+        content: RadioGroup<ThemeMode>(
+          groupValue: current,
+          onChanged: (v) => Navigator.pop(dialogContext, v),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final mode in ThemeMode.values)
+                RadioListTile<ThemeMode>(
+                  value: mode,
+                  activeColor: AppColors.teal,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    _themeModeLabel(mode),
+                    style: AppTypography.cardTitle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && selected != current) {
+      await ThemeController.instance.setMode(selected);
+    }
+  }
 
   void _snack(String message) {
     ScaffoldMessenger.of(context)
@@ -163,7 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onChanged: (v) =>
                                 setState(() => _notifications = v),
                           ),
-                          const Divider(height: 1, color: AppColors.border),
+                          Divider(height: 1, color: AppColors.border),
                           SettingsTile(
                             icon: LucideIcons.fingerprint,
                             label: 'Biometric Login',
@@ -171,16 +213,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: _biometrics,
                             onChanged: (v) => setState(() => _biometrics = v),
                           ),
-                          const Divider(height: 1, color: AppColors.border),
-                          SettingsTile(
-                            icon: LucideIcons.moon,
-                            label: 'Dark Mode',
-                            subtitle: 'Coming soon',
-                            value: _darkMode,
-                            onChanged: (v) {
-                              setState(() => _darkMode = v);
-                              _snack('Dark mode is coming soon');
-                            },
+                          Divider(height: 1, color: AppColors.border),
+                          ListenableBuilder(
+                            listenable: ThemeController.instance,
+                            builder: (context, _) => SettingsTile(
+                              icon: LucideIcons.moon,
+                              label: 'Appearance',
+                              subtitle: _themeModeLabel(
+                                ThemeController.instance.mode,
+                              ),
+                              onTap: _pickThemeMode,
+                            ),
                           ),
                         ],
                       ),
@@ -200,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               AppRoutes.editProfile,
                             ),
                           ),
-                          const Divider(height: 1, color: AppColors.border),
+                          Divider(height: 1, color: AppColors.border),
                           SettingsTile(
                             icon: LucideIcons.helpCircle,
                             label: 'Help & Support',

@@ -89,7 +89,7 @@ class VitalListTile extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 8),
-          const Icon(
+          Icon(
             LucideIcons.chevronRight,
             color: AppColors.textLight,
             size: 20,

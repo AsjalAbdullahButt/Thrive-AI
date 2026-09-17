@@ -66,7 +66,7 @@ class SettingsTile extends StatelessWidget {
             if (_isSwitch)
               Switch(value: value!, onChanged: onChanged)
             else
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 color: AppColors.textLight,
                 size: 20,

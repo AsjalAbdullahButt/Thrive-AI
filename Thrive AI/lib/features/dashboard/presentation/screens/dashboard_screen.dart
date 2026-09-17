@@ -289,7 +289,7 @@ class _LiveBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.border),
               const SizedBox(height: 12),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
