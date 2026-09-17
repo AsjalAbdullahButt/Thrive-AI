@@ -117,16 +117,43 @@ abstract final class AppRouter {
   /// widget instance each call, or that same freeze happens one level down:
   /// the identical-instance fast path in [Element.updateChild] skips
   /// rebuilding a child whose new widget is `==` the old one.
-  static MaterialPageRoute<dynamic> _page(
+  ///
+  /// Uses a shared slide+fade [PageRouteBuilder] instead of the platform
+  /// default so every push/pop in the app feels the same — this replaces
+  /// [MaterialPageRoute]'s per-platform transition (including iOS's
+  /// interactive edge-swipe-back gesture), a deliberate trade-off for a
+  /// consistent, brand-controlled motion instead of platform convention.
+  static PageRouteBuilder<dynamic> _page(
     WidgetBuilder builder,
     RouteSettings settings,
   ) {
-    return MaterialPageRoute<dynamic>(
-      builder: (context) => ListenableBuilder(
-        listenable: ThemeController.instance,
-        builder: (context, _) => builder(context),
-      ),
+    return PageRouteBuilder<dynamic>(
       settings: settings,
+      transitionDuration: const Duration(milliseconds: 250),
+      reverseTransitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          ListenableBuilder(
+            listenable: ThemeController.instance,
+            builder: (context, _) => builder(context),
+          ),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position:
+                Tween<Offset>(
+                  begin: const Offset(0.05, 0),
+                  end: Offset.zero,
+                ).animate(curved),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

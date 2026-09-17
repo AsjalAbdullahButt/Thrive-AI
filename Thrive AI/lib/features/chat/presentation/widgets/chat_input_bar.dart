@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -41,7 +42,9 @@ class ChatInputBar extends StatelessWidget {
             final over = len > maxChars;
             final canSend = controller.text.trim().isNotEmpty && !over;
             void guardedSend() {
-              if (canSend) onSend();
+              if (!canSend) return;
+              HapticFeedback.lightImpact();
+              onSend();
             }
 
             return Column(

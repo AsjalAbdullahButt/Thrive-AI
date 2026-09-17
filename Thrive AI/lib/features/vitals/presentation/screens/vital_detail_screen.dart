@@ -87,7 +87,13 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                         onTap: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 14),
-                      Text(vital.emoji, style: const TextStyle(fontSize: 22)),
+                      Hero(
+                        tag: 'vital-emoji-${widget.type.name}',
+                        child: Text(
+                          vital.emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(

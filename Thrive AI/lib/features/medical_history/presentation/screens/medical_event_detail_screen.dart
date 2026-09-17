@@ -55,7 +55,13 @@ class MedicalEventDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(event.emoji, style: const TextStyle(fontSize: 40)),
+                  Hero(
+                    tag: 'medical-emoji-${event.id}',
+                    child: Text(
+                      event.emoji,
+                      style: const TextStyle(fontSize: 40),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     event.title,

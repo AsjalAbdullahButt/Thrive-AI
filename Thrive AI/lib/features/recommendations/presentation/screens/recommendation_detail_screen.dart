@@ -57,7 +57,13 @@ class RecommendationDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Text(rec.emoji, style: const TextStyle(fontSize: 40)),
+                  Hero(
+                    tag: 'rec-emoji-$id',
+                    child: Text(
+                      rec.emoji,
+                      style: const TextStyle(fontSize: 40),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     rec.title,

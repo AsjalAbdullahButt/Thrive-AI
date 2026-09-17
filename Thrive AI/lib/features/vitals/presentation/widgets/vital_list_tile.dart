@@ -27,15 +27,18 @@ class VitalListTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              color: AppColors.tealLight,
-              borderRadius: AppRadii.smallRadius,
+          Hero(
+            tag: 'vital-emoji-${vital.type.name}',
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: AppColors.tealLight,
+                borderRadius: AppRadii.smallRadius,
+              ),
+              alignment: Alignment.center,
+              child: Text(vital.emoji, style: const TextStyle(fontSize: 24)),
             ),
-            alignment: Alignment.center,
-            child: Text(vital.emoji, style: const TextStyle(fontSize: 24)),
           ),
           const SizedBox(width: 14),
           Expanded(

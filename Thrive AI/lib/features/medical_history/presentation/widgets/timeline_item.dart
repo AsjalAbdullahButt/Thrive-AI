@@ -51,7 +51,13 @@ class TimelineItem extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(event.emoji, style: const TextStyle(fontSize: 20)),
+                        Hero(
+                          tag: 'medical-emoji-${event.id}',
+                          child: Text(
+                            event.emoji,
+                            style: const TextStyle(fontSize: 20),
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

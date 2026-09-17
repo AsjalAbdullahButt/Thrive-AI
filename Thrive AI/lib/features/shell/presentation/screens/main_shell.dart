@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/auth/auth_session.dart';
@@ -80,7 +81,10 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(index: _index, children: tabs),
         bottomNavigationBar: _BottomNav(
           currentIndex: _index,
-          onSelect: (i) => setState(() => _index = i),
+          onSelect: (i) {
+            HapticFeedback.selectionClick();
+            setState(() => _index = i);
+          },
           onCenter: _openQuickLog,
         ),
       ),

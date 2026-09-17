@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -22,6 +23,7 @@ class _BreathingSessionScreenState extends State<BreathingSessionScreen>
   late final AnimationController _controller;
   Timer? _ticker;
   int _elapsed = 0;
+  String? _lastPhaseLabel;
 
   @override
   void initState() {
@@ -30,13 +32,24 @@ class _BreathingSessionScreenState extends State<BreathingSessionScreen>
       vsync: this,
       duration: const Duration(seconds: 12),
     )..repeat();
+    _controller.addListener(_onPhaseTick);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _elapsed++);
     });
   }
 
+  /// Fires a light haptic exactly once per breathing-phase change (Breathe
+  /// In / Hold / Breathe Out), not on every animation frame.
+  void _onPhaseTick() {
+    final (_, label) = _phase(_controller.value);
+    if (label == _lastPhaseLabel) return;
+    _lastPhaseLabel = label;
+    HapticFeedback.lightImpact();
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_onPhaseTick);
     _ticker?.cancel();
     _controller.dispose();
     super.dispose();

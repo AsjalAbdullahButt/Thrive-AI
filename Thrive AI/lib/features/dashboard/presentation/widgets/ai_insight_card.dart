@@ -30,17 +30,20 @@ class AiInsightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.15),
-                  borderRadius: AppRadii.smallRadius,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  insight.emoji,
-                  style: const TextStyle(fontSize: 22),
+              Hero(
+                tag: 'rec-emoji-${insight.recommendationId}',
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: _accent.withValues(alpha: 0.15),
+                    borderRadius: AppRadii.smallRadius,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    insight.emoji,
+                    style: const TextStyle(fontSize: 22),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
