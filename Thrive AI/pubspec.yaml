@@ -74,7 +74,7 @@ dependencies:
   # ── Client-side crash reporting ──────────────────────────────────────────
   # Mirrors the backend's Sentry usage (see backend/app/observability.py):
   # active only when a DSN is configured, a no-op otherwise.
-  sentry_flutter: ^8.14.2
+  sentry_flutter: ^9.30.0
 
   # ── Loading-state polish ─────────────────────────────────────────────────
   # Shimmer effect for content-shaped skeleton loaders (SkeletonLoader),
