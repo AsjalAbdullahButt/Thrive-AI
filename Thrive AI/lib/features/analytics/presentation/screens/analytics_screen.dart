@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/responsive/breakpoints.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -251,6 +252,10 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
           Padding(
             padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
             child: ResponsiveContent(
+              // Wider cap on tablet so the chart and breakdown cards have
+              // room to sit side by side instead of being squeezed into the
+              // phone-oriented default.
+              maxWidth: context.isTablet ? 900 : Breakpoints.contentMaxWidth,
               child: !data.hasData
                   ? const Padding(
                       padding: EdgeInsets.only(top: 32),
@@ -262,81 +267,141 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
                             'and stress trends will appear here.',
                       ),
                     )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Center(
-                          child: PeriodSelector(
-                            selected: _period,
-                            onChanged: (p) => setState(() => _period = p),
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Wellness Trend',
-                                    style: AppTypography.title,
-                                  ),
-                                  if (trendIsDemo) ...[
-                                    const SizedBox(width: 8),
-                                    const DemoBadge(),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 18),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 350),
-                                child: TrendChart(
-                                  key: ValueKey(_period),
-                                  points: _wellnessPoints(_period),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 26),
-                        const SectionTitle(title: 'Breakdown'),
-                        const SizedBox(height: 12),
-                        MetricSummaryCard(
-                          emoji: '🧠',
-                          label: 'Wellness',
-                          value: wellnessValue,
-                          positive: true,
-                          color: AppColors.teal,
-                          points: _wellnessPoints(_period),
-                          isDemo: trendIsDemo,
-                        ),
-                        const SizedBox(height: 12),
-                        MetricSummaryCard(
-                          emoji: '🧘',
-                          label: 'Stress',
-                          value: stressValue,
-                          positive: true,
-                          color: AppColors.warning,
-                          points: _stressPoints(_period),
-                          isDemo: trendIsDemo,
-                        ),
-                        const SizedBox(height: 12),
-                        MetricSummaryCard(
-                          emoji: '🌙',
-                          label: 'Sleep',
-                          value: '7.2h',
-                          positive: true,
-                          color: AppColors.slate,
-                          points: AnalyticsMock.sleep(_period),
-                          isDemo: true,
-                        ),
-                      ],
+                  : _buildData(
+                      context,
+                      trendIsDemo: trendIsDemo,
+                      wellnessValue: wellnessValue,
+                      stressValue: stressValue,
                     ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// On tablet width, the trend chart and the breakdown cards sit side by
+  /// side instead of stacked. Below that, this is exactly the original
+  /// single Column.
+  Widget _buildData(
+    BuildContext context, {
+    required bool trendIsDemo,
+    required String wellnessValue,
+    required String stressValue,
+  }) {
+    final periodSelector = Center(
+      child: PeriodSelector(
+        selected: _period,
+        onChanged: (p) => setState(() => _period = p),
+      ),
+    );
+
+    if (context.isTablet) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          periodSelector,
+          const SizedBox(height: 22),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _chartBlock(trendIsDemo: trendIsDemo)),
+              const SizedBox(width: 20),
+              Expanded(
+                child: _breakdownBlock(
+                  trendIsDemo: trendIsDemo,
+                  wellnessValue: wellnessValue,
+                  stressValue: stressValue,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        periodSelector,
+        const SizedBox(height: 22),
+        _chartBlock(trendIsDemo: trendIsDemo),
+        const SizedBox(height: 26),
+        _breakdownBlock(
+          trendIsDemo: trendIsDemo,
+          wellnessValue: wellnessValue,
+          stressValue: stressValue,
+        ),
+      ],
+    );
+  }
+
+  Widget _chartBlock({required bool trendIsDemo}) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('Wellness Trend', style: AppTypography.title),
+              if (trendIsDemo) ...[
+                const SizedBox(width: 8),
+                const DemoBadge(),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: TrendChart(
+              key: ValueKey(_period),
+              points: _wellnessPoints(_period),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _breakdownBlock({
+    required bool trendIsDemo,
+    required String wellnessValue,
+    required String stressValue,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle(title: 'Breakdown'),
+        const SizedBox(height: 12),
+        MetricSummaryCard(
+          emoji: '🧠',
+          label: 'Wellness',
+          value: wellnessValue,
+          positive: true,
+          color: AppColors.teal,
+          points: _wellnessPoints(_period),
+          isDemo: trendIsDemo,
+        ),
+        const SizedBox(height: 12),
+        MetricSummaryCard(
+          emoji: '🧘',
+          label: 'Stress',
+          value: stressValue,
+          positive: true,
+          color: AppColors.warning,
+          points: _stressPoints(_period),
+          isDemo: trendIsDemo,
+        ),
+        const SizedBox(height: 12),
+        MetricSummaryCard(
+          emoji: '🌙',
+          label: 'Sleep',
+          value: '7.2h',
+          positive: true,
+          color: AppColors.slate,
+          points: AnalyticsMock.sleep(_period),
+          isDemo: true,
+        ),
+      ],
     );
   }
 }

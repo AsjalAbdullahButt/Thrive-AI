@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/auth/auth_session.dart';
+import '../../../../core/responsive/breakpoints.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -157,6 +158,10 @@ class _DashboardContentState extends State<_DashboardContent> {
           Padding(
             padding: EdgeInsets.fromLTRB(20, 22, 20, bottomInset + 24),
             child: ResponsiveContent(
+              // Wider cap on tablet so the two-column layout below has room
+              // to actually use the extra width instead of being squeezed
+              // into the phone-oriented default.
+              maxWidth: context.isTablet ? 900 : Breakpoints.contentMaxWidth,
               child: data.hasData
                   ? _LiveBody(
                       vitals: vitals,
@@ -315,6 +320,31 @@ class _LiveBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On tablet width, the vitals+insight block and the mood trend card sit
+    // side by side instead of stacked — two independent content blocks that
+    // otherwise leave the extra width unused. Below that, this is exactly
+    // the original single Column.
+    if (context.isTablet) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _vitalsAndInsight(context)),
+          const SizedBox(width: 20),
+          Expanded(child: _moodTrendCard(context)),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _vitalsAndInsight(context),
+        const SizedBox(height: 24),
+        _moodTrendCard(context),
+      ],
+    );
+  }
+
+  Widget _vitalsAndInsight(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -356,74 +386,73 @@ class _LiveBody extends StatelessWidget {
             arguments: insight.recommendationId,
           ),
         ),
-        const SizedBox(height: 24),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+    );
+  }
+
+  Widget _moodTrendCard(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text('Mood Trend', style: AppTypography.title),
-                        ),
-                        if (moodIsDemo) ...[
-                          const SizedBox(width: 8),
-                          const DemoBadge(),
-                        ],
-                      ],
-                    ),
-                  ),
-                  PeriodSelector(
-                    selected: moodPeriod,
-                    periods: const [ChartPeriod.week, ChartPeriod.month],
-                    onChanged: onPeriodChanged,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 350),
-                child: MoodBarChart(
-                  key: ValueKey(moodPeriod),
-                  points: moodPoints,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 12),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.pushNamed(context, AppRoutes.analytics),
+              Flexible(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: Text(
-                        'View detailed analytics',
-                        style: AppTypography.cardTitle.copyWith(
-                          color: AppColors.teal,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text('Mood Trend', style: AppTypography.title),
                     ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      LucideIcons.arrowRight,
-                      color: AppColors.teal,
-                      size: 18,
-                    ),
+                    if (moodIsDemo) ...[
+                      const SizedBox(width: 8),
+                      const DemoBadge(),
+                    ],
                   ],
                 ),
               ),
+              PeriodSelector(
+                selected: moodPeriod,
+                periods: const [ChartPeriod.week, ChartPeriod.month],
+                onChanged: onPeriodChanged,
+              ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 18),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: MoodBarChart(key: ValueKey(moodPeriod), points: moodPoints),
+          ),
+          const SizedBox(height: 12),
+          Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.pushNamed(context, AppRoutes.analytics),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    'View detailed analytics',
+                    style: AppTypography.cardTitle.copyWith(
+                      color: AppColors.teal,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  LucideIcons.arrowRight,
+                  color: AppColors.teal,
+                  size: 18,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
