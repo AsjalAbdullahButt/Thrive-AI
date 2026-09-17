@@ -88,6 +88,7 @@ class _WearableDeviceScreenState extends State<WearableDeviceScreen> {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(width: 14),
                   Expanded(

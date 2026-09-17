@@ -198,20 +198,25 @@ class _CenterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Center(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(
-              gradient: AppGradients.primary,
-              shape: BoxShape.circle,
-              boxShadow: AppShadows.card,
-            ),
-            child: const Icon(
-              LucideIcons.plus,
-              color: AppColors.white,
-              size: 26,
+        child: Semantics(
+          button: true,
+          label: 'Log mood',
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(
+                gradient: AppGradients.primary,
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.card,
+              ),
+              child: const Icon(
+                LucideIcons.plus,
+                color: AppColors.white,
+                size: 26,
+              ),
             ),
           ),
         ),

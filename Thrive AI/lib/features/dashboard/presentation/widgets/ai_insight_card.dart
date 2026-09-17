@@ -71,9 +71,15 @@ class AiInsightCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                'View Recommendation',
-                style: AppTypography.cardTitle.copyWith(color: AppColors.teal),
+              Flexible(
+                child: Text(
+                  'View Recommendation',
+                  style: AppTypography.cardTitle.copyWith(
+                    color: AppColors.teal,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
               ),
               const SizedBox(width: 4),
               const Icon(

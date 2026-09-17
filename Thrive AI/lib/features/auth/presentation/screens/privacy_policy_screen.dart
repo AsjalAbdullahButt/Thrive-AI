@@ -34,6 +34,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(width: 14),
                   Expanded(

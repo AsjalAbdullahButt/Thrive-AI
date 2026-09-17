@@ -67,6 +67,7 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(height: 22),
                   Text(

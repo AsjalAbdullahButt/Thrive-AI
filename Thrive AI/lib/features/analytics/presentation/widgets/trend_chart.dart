@@ -20,17 +20,37 @@ class TrendChart extends StatelessWidget {
   final double height;
   final bool showLabels;
 
+  /// A words-only description of the plotted trend, for screen readers (the
+  /// [CustomPaint] canvas below carries no semantics of its own).
+  String get _semanticLabel {
+    if (points.isEmpty) return 'Trend chart, no data yet';
+    final latest = points.last;
+    final direction = points.length < 2
+        ? 'steady'
+        : switch (latest.value.compareTo(points[points.length - 2].value)) {
+            > 0 => 'trending up',
+            < 0 => 'trending down',
+            _ => 'steady',
+          };
+    return 'Trend chart, currently ${latest.value.round()}, $direction';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
-          height: height,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _TrendPainter(
-              values: [for (final p in points) p.value],
-              color: color,
+        Semantics(
+          label: _semanticLabel,
+          child: ExcludeSemantics(
+            child: SizedBox(
+              height: height,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _TrendPainter(
+                  values: [for (final p in points) p.value],
+                  color: color,
+                ),
+              ),
             ),
           ),
         ),

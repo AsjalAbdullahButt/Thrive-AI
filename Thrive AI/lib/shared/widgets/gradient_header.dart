@@ -30,9 +30,15 @@ class GradientHeader extends StatelessWidget {
   static Widget iconButton({
     required IconData icon,
     required VoidCallback onTap,
+    required String label,
     bool showDot = false,
   }) {
-    return _HeaderIconButton(icon: icon, onTap: onTap, showDot: showDot);
+    return _HeaderIconButton(
+      icon: icon,
+      onTap: onTap,
+      showDot: showDot,
+      label: label,
+    );
   }
 
   @override
@@ -71,41 +77,48 @@ class _HeaderIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.showDot,
+    required this.label,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final bool showDot;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.white.withValues(alpha: 0.12),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, color: AppColors.white, size: 20),
-              if (showDot)
-                Positioned(
-                  top: 10,
-                  right: 11,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.danger,
-                      shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.white.withValues(alpha: 0.12),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, color: AppColors.white, size: 20),
+                if (showDot)
+                  Positioned(
+                    top: 10,
+                    right: 11,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

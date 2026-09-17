@@ -34,6 +34,7 @@ class MedicalEventDetailScreen extends StatelessWidget {
                       GradientHeader.iconButton(
                         icon: LucideIcons.chevronLeft,
                         onTap: () => Navigator.pop(context),
+                        label: 'Back',
                       ),
                       const Spacer(),
                       Container(

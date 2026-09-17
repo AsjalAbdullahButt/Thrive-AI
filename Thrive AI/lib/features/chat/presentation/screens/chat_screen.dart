@@ -298,6 +298,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     GradientHeader.iconButton(
                       icon: LucideIcons.moreVertical,
                       onTap: _openOptions,
+                      label: 'Chat options',
                     ),
                   ],
                 ),

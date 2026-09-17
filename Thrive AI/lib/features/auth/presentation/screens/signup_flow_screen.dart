@@ -170,6 +170,7 @@ class _SignupFlowScreenState extends State<SignupFlowScreen> {
                 GradientHeader.iconButton(
                   icon: LucideIcons.chevronLeft,
                   onTap: _back,
+                  label: 'Back',
                 ),
                 const SizedBox(height: 20),
                 Text(

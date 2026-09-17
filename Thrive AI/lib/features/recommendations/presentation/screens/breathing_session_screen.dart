@@ -89,6 +89,7 @@ class _BreathingSessionScreenState extends State<BreathingSessionScreen>
                   alignment: Alignment.centerLeft,
                   child: IconButton(
                     onPressed: () => Navigator.pop(context),
+                    tooltip: 'Close breathing session',
                     icon: const Icon(LucideIcons.x, color: AppColors.white),
                   ),
                 ),

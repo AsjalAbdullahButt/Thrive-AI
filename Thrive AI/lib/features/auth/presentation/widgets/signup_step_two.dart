@@ -106,6 +106,7 @@ class _EyeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onTap,
+      tooltip: obscured ? 'Show password' : 'Hide password',
       icon: Icon(
         obscured ? LucideIcons.eyeOff : LucideIcons.eye,
         color: AppColors.textLight,

@@ -73,28 +73,35 @@ class SignupStepThree extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onTermsChanged(!termsAccepted),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: termsAccepted ? AppColors.teal : AppColors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: termsAccepted ? AppColors.teal : AppColors.border,
-                    width: 1.5,
+            Semantics(
+              label: 'Accept Terms of Service and Privacy Policy',
+              checked: termsAccepted,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onTermsChanged(!termsAccepted),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: termsAccepted ? AppColors.teal : AppColors.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: termsAccepted
+                          ? AppColors.teal
+                          : AppColors.border,
+                      width: 1.5,
+                    ),
                   ),
+                  child: termsAccepted
+                      ? const Icon(
+                          LucideIcons.check,
+                          size: 15,
+                          color: AppColors.white,
+                        )
+                      : null,
                 ),
-                child: termsAccepted
-                    ? const Icon(
-                        LucideIcons.check,
-                        size: 15,
-                        color: AppColors.white,
-                      )
-                    : null,
               ),
             ),
             const SizedBox(width: 12),

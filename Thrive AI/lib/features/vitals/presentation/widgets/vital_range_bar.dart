@@ -26,63 +26,81 @@ class VitalRangeBar extends StatelessWidget {
     final total = max - min;
 
     double frac(double v) => ((v - min) / total).clamp(0.0, 1.0);
+    final inRange = value >= low && value <= high;
+    final valueLabel = value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final lowX = frac(low) * width;
-            final highX = frac(high) * width;
-            final markerX = (frac(value) * width).clamp(6.0, width - 6.0);
+        Semantics(
+          label:
+              'Value $valueLabel, ${inRange ? 'within' : 'outside'} the '
+              'healthy range of ${low.toStringAsFixed(0)} to '
+              '${high.toStringAsFixed(0)}',
+          child: ExcludeSemantics(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final lowX = frac(low) * width;
+                final highX = frac(high) * width;
+                final markerX = (frac(value) * width).clamp(
+                  6.0,
+                  width - 6.0,
+                );
 
-            return SizedBox(
-              height: 28,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: 11,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: AppColors.border,
-                        borderRadius: BorderRadius.circular(6),
+                return SizedBox(
+                  height: 28,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: 11,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: AppColors.border,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 11,
-                    left: lowX,
-                    width: highX - lowX,
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(6),
+                      Positioned(
+                        top: 11,
+                        left: lowX,
+                        width: highX - lowX,
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: AppColors.success.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 6,
-                    left: markerX - 9,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: markerColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.white, width: 3),
+                      Positioned(
+                        top: 6,
+                        left: markerX - 9,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: markerColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.white,
+                              width: 3,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          },
+                );
+              },
+            ),
+          ),
         ),
         const SizedBox(height: 6),
         Row(

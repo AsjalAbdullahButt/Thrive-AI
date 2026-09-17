@@ -64,6 +64,7 @@ class _AnalyticsSkeleton extends StatelessWidget {
                 GradientHeader.iconButton(
                   icon: LucideIcons.chevronLeft,
                   onTap: () {},
+                  label: 'Back',
                 ),
                 const SizedBox(width: 14),
                 Text(
@@ -234,6 +235,7 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
                 GradientHeader.iconButton(
                   icon: LucideIcons.chevronLeft,
                   onTap: () => Navigator.pop(context),
+                  label: 'Back',
                 ),
                 const SizedBox(width: 14),
                 Expanded(

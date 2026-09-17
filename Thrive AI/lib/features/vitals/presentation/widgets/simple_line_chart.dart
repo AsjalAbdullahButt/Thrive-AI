@@ -10,19 +10,48 @@ class SimpleLineChart extends StatelessWidget {
     required this.values,
     this.color = AppColors.teal,
     this.height = 150,
+    this.unit = '',
   });
 
   final List<double> values;
   final Color color;
   final double height;
 
+  /// Appended to the current value in the screen-reader description, e.g.
+  /// "bpm" — pass '' (the default) when the value has no natural unit.
+  final String unit;
+
+  /// A words-only description of the plotted trend, for screen readers (the
+  /// [CustomPaint] canvas below carries no semantics of its own).
+  String get _semanticLabel {
+    if (values.isEmpty) return 'Trend chart, no data yet';
+    final latest = values.last;
+    final direction = values.length < 2
+        ? 'steady'
+        : switch (latest.compareTo(values[values.length - 2])) {
+            > 0 => 'trending up',
+            < 0 => 'trending down',
+            _ => 'steady',
+          };
+    final valueLabel = latest == latest.roundToDouble()
+        ? latest.toStringAsFixed(0)
+        : latest.toStringAsFixed(1);
+    final withUnit = unit.isEmpty ? valueLabel : '$valueLabel $unit';
+    return 'Trend chart, currently $withUnit, $direction';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _LineChartPainter(values: values, color: color),
+    return Semantics(
+      label: _semanticLabel,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _LineChartPainter(values: values, color: color),
+          ),
+        ),
       ),
     );
   }

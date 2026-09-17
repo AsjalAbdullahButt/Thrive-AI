@@ -53,6 +53,7 @@ class WellnessScoreHeader extends StatelessWidget {
                 icon: LucideIcons.bell,
                 onTap: onBellTap,
                 showDot: true,
+                label: 'Notifications',
               ),
             ],
           ),

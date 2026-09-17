@@ -37,12 +37,14 @@ class ProfileHeader extends StatelessWidget {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: onBack!,
+                    label: 'Back',
                   ),
                 const Spacer(),
                 if (onEdit != null)
                   GradientHeader.iconButton(
                     icon: LucideIcons.edit3,
                     onTap: onEdit!,
+                    label: 'Edit profile',
                   ),
               ],
             ),

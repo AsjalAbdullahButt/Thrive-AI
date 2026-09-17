@@ -113,6 +113,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(height: 22),
                   Text(
@@ -147,6 +148,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword,
                         ),
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
                         icon: Icon(
                           _obscurePassword
                               ? LucideIcons.eyeOff
@@ -170,6 +174,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       suffix: IconButton(
                         onPressed: () =>
                             setState(() => _obscureConfirm = !_obscureConfirm),
+                        tooltip: _obscureConfirm
+                            ? 'Show password'
+                            : 'Hide password',
                         icon: Icon(
                           _obscureConfirm
                               ? LucideIcons.eyeOff

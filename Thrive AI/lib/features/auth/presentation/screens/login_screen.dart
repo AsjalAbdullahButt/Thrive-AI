@@ -117,6 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(height: 22),
                   Text(
@@ -168,6 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onSubmitted: (_) => _signIn(),
                       suffix: IconButton(
                         onPressed: () => setState(() => _obscure = !_obscure),
+                        tooltip: _obscure ? 'Show password' : 'Hide password',
                         icon: Icon(
                           _obscure ? LucideIcons.eyeOff : LucideIcons.eye,
                           color: AppColors.textLight,

@@ -92,6 +92,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   GradientHeader.iconButton(
                     icon: LucideIcons.chevronLeft,
                     onTap: () => Navigator.pop(context),
+                    label: 'Back',
                   ),
                   const SizedBox(width: 14),
                   Expanded(

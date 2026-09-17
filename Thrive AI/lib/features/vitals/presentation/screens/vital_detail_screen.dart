@@ -85,6 +85,7 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                       GradientHeader.iconButton(
                         icon: LucideIcons.chevronLeft,
                         onTap: () => Navigator.pop(context),
+                        label: 'Back',
                       ),
                       const SizedBox(width: 14),
                       Hero(
@@ -183,6 +184,7 @@ class _VitalDetailContentState extends State<_VitalDetailContent> {
                             child: SimpleLineChart(
                               key: ValueKey(_period),
                               values: vital.seriesFor(_period),
+                              unit: vital.unit,
                             ),
                           ),
                         ],

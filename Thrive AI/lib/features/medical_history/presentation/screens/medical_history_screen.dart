@@ -101,6 +101,7 @@ class _MedicalHistoryContent extends StatelessWidget {
                 GradientHeader.iconButton(
                   icon: LucideIcons.chevronLeft,
                   onTap: () => Navigator.pop(context),
+                  label: 'Back',
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -116,6 +117,7 @@ class _MedicalHistoryContent extends StatelessWidget {
                 GradientHeader.iconButton(
                   icon: LucideIcons.filter,
                   onTap: onOpenFilter,
+                  label: 'Filter records',
                 ),
               ],
             ),
@@ -282,12 +284,17 @@ class _ActiveRangeChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onClear,
-            child: const Icon(
-              LucideIcons.x,
-              size: 14,
-              color: AppColors.tealDark,
+          Semantics(
+            button: true,
+            label: 'Clear date range filter',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: onClear,
+              child: const Icon(
+                LucideIcons.x,
+                size: 14,
+                color: AppColors.tealDark,
+              ),
             ),
           ),
         ],
