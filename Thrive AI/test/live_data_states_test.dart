@@ -21,6 +21,7 @@ import 'package:thrive_ai/features/vitals/presentation/screens/vital_detail_scre
 import 'package:thrive_ai/features/vitals/presentation/screens/vitals_screen.dart';
 import 'package:thrive_ai/shared/models/vital_sign.dart';
 import 'package:thrive_ai/shared/widgets/demo_badge.dart';
+import 'package:thrive_ai/shared/widgets/skeleton_loader.dart';
 
 DashboardData _dashboard({required bool hasData}) => DashboardData(
   hasData: hasData,
@@ -38,13 +39,16 @@ Widget _wrap(Widget child) => MaterialApp(home: child);
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('Dashboard shows a spinner while loading', (tester) async {
+  testWidgets('Dashboard shows a content-shaped skeleton while loading', (
+    tester,
+  ) async {
     final never = Completer<DashboardData>(); // never completes
     await tester.pumpWidget(
       _wrap(DashboardScreen(mood: moodOptions[2], load: () => never.future)),
     );
     await tester.pump(); // first frame: still waiting
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SkeletonLoader), findsWidgets);
   });
 
   testWidgets('Dashboard renders the data state', (tester) async {

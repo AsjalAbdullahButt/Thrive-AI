@@ -11,7 +11,9 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
+import '../../../../shared/widgets/skeleton_loader.dart';
 import '../../../analytics/presentation/widgets/period_selector.dart';
 import '../../../vitals/data/vitals_mock.dart';
 import '../../data/dashboard_mock.dart';
@@ -42,6 +44,7 @@ class DashboardScreen extends StatelessWidget {
     return Scaffold(
       body: AsyncLoader<DashboardData>(
         load: loader,
+        loadingBuilder: (context) => const _DashboardSkeleton(),
         builder: (context, data) => _DashboardContent(mood: mood, data: data),
       ),
     );
@@ -166,6 +169,108 @@ class _DashboardContentState extends State<_DashboardContent> {
                   : const _DashboardEmpty(),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown while [DashboardData] loads: the wellness-ring header and the
+/// three-up vitals row, shaped like the real content instead of a spinner.
+class _DashboardSkeleton extends StatelessWidget {
+  const _DashboardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          const GradientHeader(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonLoader.onDark(width: 110, height: 13),
+                          SizedBox(height: 8),
+                          SkeletonLoader.onDark(width: 140, height: 20),
+                        ],
+                      ),
+                    ),
+                    SkeletonLoader.circle(
+                      size: 42,
+                      baseColor: Color.fromRGBO(255, 255, 255, 0.16),
+                      highlightColor: Color.fromRGBO(255, 255, 255, 0.32),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 26),
+                Row(
+                  children: [
+                    SkeletonLoader.circle(
+                      size: 88,
+                      baseColor: Color.fromRGBO(255, 255, 255, 0.16),
+                      highlightColor: Color.fromRGBO(255, 255, 255, 0.32),
+                    ),
+                    SizedBox(width: 18),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonLoader.onDark(width: 100, height: 12),
+                          SizedBox(height: 8),
+                          SkeletonLoader.onDark(width: 160, height: 14),
+                          SizedBox(height: 12),
+                          SkeletonLoader.onDark(width: 90, height: 24),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+            child: ResponsiveContent(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SkeletonLoader(width: 100, height: 14),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      for (var i = 0; i < 3; i++) ...[
+                        Expanded(child: _vitalCardSkeleton()),
+                        if (i < 2) const SizedBox(width: 12),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _vitalCardSkeleton() {
+    return const AppCard(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SkeletonLoader.circle(size: 22),
+          SizedBox(height: 12),
+          SkeletonLoader(width: 40, height: 20),
+          SizedBox(height: 6),
+          SkeletonLoader(width: 60, height: 10),
         ],
       ),
     );

@@ -5,8 +5,12 @@ import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_gradients.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/gradient_header.dart';
+import '../../../../shared/widgets/skeleton_loader.dart';
 import '../../data/medical_history_store.dart';
 import '../../models/medical_event.dart';
 import '../widgets/history_tabs.dart';
@@ -26,15 +30,6 @@ class MedicalHistoryScreen extends StatefulWidget {
 class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   MedicalCategory? _category;
   MedicalRange _range = MedicalRange.allTime;
-  List<MedicalEvent> _all = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    MedicalHistoryStore.instance.readAll().then((events) {
-      if (mounted) setState(() => _all = events);
-    });
-  }
 
   Future<void> _openFilter() async {
     final result = await MedicalFilterSheet.show(
@@ -51,89 +46,212 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      body: AsyncLoader<List<MedicalEvent>>(
+        load: MedicalHistoryStore.instance.readAll,
+        loadingBuilder: (context) => const _MedicalHistorySkeleton(),
+        builder: (context, all) => _MedicalHistoryContent(
+          all: all,
+          category: _category,
+          range: _range,
+          onCategoryChanged: (c) => setState(() => _category = c),
+          onRangeCleared: () => setState(() => _range = MedicalRange.allTime),
+          onOpenFilter: _openFilter,
+        ),
+      ),
+    );
+  }
+}
+
+class _MedicalHistoryContent extends StatelessWidget {
+  const _MedicalHistoryContent({
+    required this.all,
+    required this.category,
+    required this.range,
+    required this.onCategoryChanged,
+    required this.onRangeCleared,
+    required this.onOpenFilter,
+  });
+
+  final List<MedicalEvent> all;
+  final MedicalCategory? category;
+  final MedicalRange range;
+  final ValueChanged<MedicalCategory?> onCategoryChanged;
+  final VoidCallback onRangeCleared;
+  final VoidCallback onOpenFilter;
+
+  @override
+  Widget build(BuildContext context) {
     final events = MedicalHistoryStore.filtered(
-      _all,
-      category: _category,
-      range: _range,
+      all,
+      category: category,
+      range: range,
       now: DateTime.now(),
     );
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            GradientHeader(
-              gradient: AppGradients.tealNavyHeader,
-              child: Row(
-                children: [
-                  GradientHeader.iconButton(
-                    icon: LucideIcons.chevronLeft,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Medical History',
-                      style: AppTypography.title.copyWith(
-                        color: AppColors.white,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        children: [
+          GradientHeader(
+            gradient: AppGradients.tealNavyHeader,
+            child: Row(
+              children: [
+                GradientHeader.iconButton(
+                  icon: LucideIcons.chevronLeft,
+                  onTap: () => Navigator.pop(context),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Medical History',
+                    style: AppTypography.title.copyWith(
+                      color: AppColors.white,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: 8),
-                  GradientHeader.iconButton(
-                    icon: LucideIcons.filter,
-                    onTap: _openFilter,
-                  ),
+                ),
+                const SizedBox(width: 8),
+                GradientHeader.iconButton(
+                  icon: LucideIcons.filter,
+                  onTap: onOpenFilter,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
+            child: ResponsiveContent(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HistoryTabs(selected: category, onChanged: onCategoryChanged),
+                  if (range != MedicalRange.allTime) ...[
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _ActiveRangeChip(
+                        label: range.label,
+                        onClear: onRangeCleared,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  if (events.isEmpty)
+                    const _EmptyState()
+                  else
+                    Column(
+                      children: [
+                        for (var i = 0; i < events.length; i++)
+                          TimelineItem(
+                            event: events[i],
+                            isLast: i == events.length - 1,
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.medicalEventDetail,
+                              arguments: events[i],
+                            ),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
-              child: ResponsiveContent(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    HistoryTabs(
-                      selected: _category,
-                      onChanged: (c) => setState(() => _category = c),
-                    ),
-                    if (_range != MedicalRange.allTime) ...[
-                      const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _ActiveRangeChip(
-                          label: _range.label,
-                          onClear: () =>
-                              setState(() => _range = MedicalRange.allTime),
-                        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown while the on-device store loads: header chrome + tab-row shape +
+/// three timeline-row shapes matching [TimelineItem], instead of a spinner.
+class _MedicalHistorySkeleton extends StatelessWidget {
+  const _MedicalHistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          const GradientHeader(
+            gradient: AppGradients.tealNavyHeader,
+            child: SkeletonLoader.onDark(width: 160, height: 20),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: ResponsiveContent(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Row(
+                    children: [
+                      SkeletonLoader(
+                        width: 70,
+                        height: 30,
+                        borderRadius: AppRadii.pillRadius,
+                      ),
+                      SizedBox(width: 8),
+                      SkeletonLoader(
+                        width: 70,
+                        height: 30,
+                        borderRadius: AppRadii.pillRadius,
+                      ),
+                      SizedBox(width: 8),
+                      SkeletonLoader(
+                        width: 90,
+                        height: 30,
+                        borderRadius: AppRadii.pillRadius,
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    if (events.isEmpty)
-                      const _EmptyState()
-                    else
-                      Column(
-                        children: [
-                          for (var i = 0; i < events.length; i++)
-                            TimelineItem(
-                              event: events[i],
-                              isLast: i == events.length - 1,
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.medicalEventDetail,
-                                arguments: events[i],
-                              ),
-                            ),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: 20),
+                  for (var i = 0; i < 3; i++) ...[
+                    _timelineRowSkeleton(),
+                    if (i < 2) const SizedBox(height: 16),
                   ],
-                ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timelineRowSkeleton() {
+    return const IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: SkeletonLoader.circle(size: 16),
+          ),
+          SizedBox(width: 14),
+          Expanded(
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      SkeletonLoader.circle(size: 20),
+                      SizedBox(width: 10),
+                      Expanded(child: SkeletonLoader(width: 120, height: 14)),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  SkeletonLoader(width: 80, height: 10),
+                  SizedBox(height: 8),
+                  SkeletonLoader(height: 10),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

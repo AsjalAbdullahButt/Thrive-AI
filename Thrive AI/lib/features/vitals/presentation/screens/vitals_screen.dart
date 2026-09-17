@@ -4,11 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
+import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
+import '../../../../shared/widgets/skeleton_loader.dart';
 import '../../data/vitals_mock.dart';
 // LIVE: replaced vitals_mock as the data source with VitalsRepository.
 import '../../data/vitals_repository.dart';
@@ -28,7 +31,72 @@ class VitalsScreen extends StatelessWidget {
     return Scaffold(
       body: AsyncLoader<LatestVitals>(
         load: loader,
+        loadingBuilder: (context) => const _VitalsSkeleton(),
         builder: (context, latest) => _VitalsContent(latest: latest),
+      ),
+    );
+  }
+}
+
+/// Shown while [LatestVitals] loads: header title + three list-row shapes
+/// matching [VitalListTile], instead of a spinner.
+class _VitalsSkeleton extends StatelessWidget {
+  const _VitalsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          const GradientHeader(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonLoader.onDark(width: 140, height: 20),
+                SizedBox(height: 8),
+                SkeletonLoader.onDark(width: 200, height: 13),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: ResponsiveContent(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    _rowSkeleton(),
+                    if (i < 2) const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowSkeleton() {
+    return const AppCard(
+      padding: EdgeInsets.all(14),
+      child: Row(
+        children: [
+          SkeletonLoader(width: 48, height: 48, borderRadius: AppRadii.smallRadius),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonLoader(width: 90, height: 14),
+                SizedBox(height: 8),
+                SkeletonLoader(width: 60, height: 10),
+              ],
+            ),
+          ),
+          SkeletonLoader(width: 40, height: 20),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -11,6 +12,7 @@ import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
+import '../../../../shared/widgets/skeleton_loader.dart';
 import '../../data/analytics_mock.dart';
 // LIVE: AnalyticsRepository derives trends from /dashboard + /sessions.
 import '../../data/analytics_repository.dart';
@@ -36,7 +38,111 @@ class AnalyticsScreen extends StatelessWidget {
     return Scaffold(
       body: AsyncLoader<AnalyticsData>(
         load: loader,
+        loadingBuilder: (context) => const _AnalyticsSkeleton(),
         builder: (context, data) => _AnalyticsContent(data: data),
+      ),
+    );
+  }
+}
+
+/// Shown while [AnalyticsData] loads: header + a chart-shaped bar cluster +
+/// three metric-card shapes, instead of a spinner.
+class _AnalyticsSkeleton extends StatelessWidget {
+  const _AnalyticsSkeleton();
+
+  static const _barHeights = [70.0, 110.0, 90.0, 140.0, 100.0, 130.0, 80.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          GradientHeader(
+            child: Row(
+              children: [
+                GradientHeader.iconButton(
+                  icon: LucideIcons.chevronLeft,
+                  onTap: () {},
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  'Analytics',
+                  style: AppTypography.title.copyWith(color: AppColors.white),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: ResponsiveContent(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(
+                    child: SkeletonLoader(
+                      width: 220,
+                      height: 36,
+                      borderRadius: AppRadii.pillRadius,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SkeletonLoader(width: 120, height: 16),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          height: 170,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (final h in _barHeights) ...[
+                                Expanded(
+                                  child: SkeletonLoader(height: h),
+                                ),
+                                if (h != _barHeights.last)
+                                  const SizedBox(width: 8),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  const SectionTitle(title: 'Breakdown'),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < 3; i++) ...[
+                    _metricCardSkeleton(),
+                    if (i < 2) const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricCardSkeleton() {
+    return const AppCard(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonLoader(width: 80, height: 14),
+                SizedBox(height: 10),
+                SkeletonLoader(width: 50, height: 20),
+              ],
+            ),
+          ),
+          SkeletonLoader(width: 60, height: 32),
+        ],
       ),
     );
   }
