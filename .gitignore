@@ -1,6 +1,9 @@
 # Documentation
 docs/
 
+# FYP report (personal working document, not part of the codebase)
+backend/Report.tex
+
 # Python (anchored to repo root so they don't clobber the Flutter app's lib/ and build/)
 __pycache__/
 *.py[cod]
