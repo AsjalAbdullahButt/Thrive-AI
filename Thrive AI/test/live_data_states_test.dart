@@ -67,7 +67,7 @@ void main() {
     expect(find.text('No readings yet'), findsNothing);
   });
 
-  testWidgets('Dashboard renders the empty state on has_data:false', (
+  testWidgets('Dashboard shows Demo-badged sample data on has_data:false', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -80,7 +80,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('No readings yet'), findsOneWidget);
+    expect(find.text('No readings yet'), findsNothing);
+    expect(find.text('VITAL SIGNS'), findsOneWidget);
+    // Header score + three vital cards + AI insight + mood trend.
+    expect(find.byType(DemoBadge), findsNWidgets(6));
   });
 
   testWidgets('Dashboard renders error + Retry when the load fails', (
@@ -100,7 +103,7 @@ void main() {
     expect(find.text('Cannot reach server'), findsOneWidget);
   });
 
-  testWidgets('Vitals shows the empty state when there is no reading', (
+  testWidgets('Vitals shows Demo-badged sample tiles when there is no reading', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -108,7 +111,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('No readings yet'), findsOneWidget);
+    expect(find.text('No readings yet'), findsNothing);
+    expect(find.text('Heart Rate'), findsOneWidget);
+    expect(find.byType(DemoBadge), findsNWidgets(3));
   });
 
   testWidgets('Vitals badges the sourceless Sleep card as Demo, not the live '
@@ -255,6 +260,8 @@ void main() {
       await tester.pump();
       // Trend title + Wellness card + Stress card + Sleep card.
       expect(find.byType(DemoBadge), findsNWidgets(4));
+      // The demo-badged cards show sample numbers, not dashes.
+      expect(find.text('—'), findsNothing);
     },
   );
 

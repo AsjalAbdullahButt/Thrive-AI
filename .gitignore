@@ -77,6 +77,18 @@ secrets.json
 *.secret
 credentials.json
 
+# Local tooling state, machine-specific config, coverage & logs
+.claude/
+local.properties
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
 # OS
 .DS_Store
 Thumbs.db

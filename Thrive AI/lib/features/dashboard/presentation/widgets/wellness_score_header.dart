@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/demo_badge.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 
 /// The dashboard's navy hero header: greeting, notification bell, wellness
@@ -15,6 +16,7 @@ class WellnessScoreHeader extends StatelessWidget {
     required this.moodEmoji,
     required this.moodLabel,
     required this.onBellTap,
+    this.isDemo = false,
   });
 
   final String name;
@@ -22,6 +24,9 @@ class WellnessScoreHeader extends StatelessWidget {
   final String moodEmoji;
   final String moodLabel;
   final VoidCallback onBellTap;
+
+  /// True when [score] is sample content (no live readings yet).
+  final bool isDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -95,11 +100,21 @@ class WellnessScoreHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'WELLNESS SCORE',
-                      style: AppTypography.label.copyWith(
-                        color: AppColors.mint,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'WELLNESS SCORE',
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.mint,
+                            ),
+                          ),
+                        ),
+                        if (isDemo) ...[
+                          const SizedBox(width: 8),
+                          const DemoBadge(onDark: true),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Text(

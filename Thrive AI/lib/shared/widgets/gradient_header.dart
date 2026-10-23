@@ -44,28 +44,41 @@ class GradientHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: DecoratedBox(
-        decoration: BoxDecoration(gradient: gradient),
-        child: Stack(
-          children: [
-            const Positioned(
-              top: -40,
-              right: -30,
-              child: GlowBlob(color: AppColors.teal, size: 190, opacity: 0.24),
-            ),
-            const Positioned(
-              bottom: -70,
-              left: -50,
-              child: GlowBlob(color: AppColors.mint, size: 210, opacity: 0.16),
-            ),
-            Padding(
-              padding:
-                  padding ?? EdgeInsets.fromLTRB(20, topInset + 16, 20, 24),
-              child: child,
-            ),
-          ],
+    // Always span the available width: inside a center-aligned Column the
+    // header would otherwise shrink-wrap to its content.
+    return SizedBox(
+      width: double.infinity,
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: gradient),
+          child: Stack(
+            children: [
+              const Positioned(
+                top: -40,
+                right: -30,
+                child: GlowBlob(
+                  color: AppColors.teal,
+                  size: 190,
+                  opacity: 0.24,
+                ),
+              ),
+              const Positioned(
+                bottom: -70,
+                left: -50,
+                child: GlowBlob(
+                  color: AppColors.mint,
+                  size: 210,
+                  opacity: 0.16,
+                ),
+              ),
+              Padding(
+                padding:
+                    padding ?? EdgeInsets.fromLTRB(20, topInset + 16, 20, 24),
+                child: SizedBox(width: double.infinity, child: child),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -9,7 +8,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
-import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/skeleton_loader.dart';
 import '../../data/vitals_mock.dart';
@@ -136,7 +134,9 @@ class _VitalsContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Live from your connected device',
+                  latest.isEmpty
+                      ? 'Sample data until a device is connected'
+                      : 'Live from your connected device',
                   style: AppTypography.body.copyWith(color: AppColors.lavender),
                 ),
               ],
@@ -145,34 +145,24 @@ class _VitalsContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: ResponsiveContent(
-              child: latest.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 32),
-                      child: EmptyState(
-                        icon: LucideIcons.heartPulse,
-                        title: 'No readings yet',
-                        message:
-                            'Connect your device and start a session to see '
-                            'your live vital signs here.',
+              // With no live reading the tiles fall back to sample values,
+              // each carrying its own Demo badge (see [_vitals]).
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < vitals.length; i++) ...[
+                    VitalListTile(
+                      vital: vitals[i],
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.vitalDetail,
+                        arguments: vitals[i].type,
                       ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < vitals.length; i++) ...[
-                          VitalListTile(
-                            vital: vitals[i],
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.vitalDetail,
-                              arguments: vitals[i].type,
-                            ),
-                          ),
-                          if (i < vitals.length - 1)
-                            const SizedBox(height: 12),
-                        ],
-                      ],
                     ),
+                    if (i < vitals.length - 1) const SizedBox(height: 12),
+                  ],
+                ],
+              ),
             ),
           ),
         ],

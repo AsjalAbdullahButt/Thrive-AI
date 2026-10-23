@@ -10,7 +10,6 @@ import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/demo_badge.dart';
-import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../../shared/widgets/skeleton_loader.dart';
@@ -216,15 +215,23 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
     final data = widget.data;
 
     final liveStress = data.avgWeeklyStress; // 0..1 or null
-    final stressValue = liveStress != null
-        ? (liveStress * 100).round().toString()
-        : '—';
-    final wellnessValue = liveStress != null
-        ? (100 - (liveStress * 100).round()).toString()
-        : '—';
     // The Trend chart + Wellness/Stress cards are live only when the
     // selected period has real data behind it (see _realStressPoints).
     final trendIsDemo = !_hasRealDataFor(_period);
+    // With no live reading behind a demo-badged card, show the latest sample
+    // value rather than a dash.
+    final sampleStress = AnalyticsMock.stress(_period).last.value;
+    final sampleWellness = AnalyticsMock.wellness(_period).last.value;
+    final stressValue = liveStress != null
+        ? (liveStress * 100).round().toString()
+        : trendIsDemo
+        ? sampleStress.round().toString()
+        : '—';
+    final wellnessValue = liveStress != null
+        ? (100 - (liveStress * 100).round()).toString()
+        : trendIsDemo
+        ? sampleWellness.round().toString()
+        : '—';
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -256,23 +263,14 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
               // room to sit side by side instead of being squeezed into the
               // phone-oriented default.
               maxWidth: context.isTablet ? 900 : Breakpoints.contentMaxWidth,
-              child: !data.hasData
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 32),
-                      child: EmptyState(
-                        icon: LucideIcons.chartLine,
-                        title: 'No analytics yet',
-                        message:
-                            'Once you complete a few sessions, your wellness '
-                            'and stress trends will appear here.',
-                      ),
-                    )
-                  : _buildData(
-                      context,
-                      trendIsDemo: trendIsDemo,
-                      wellnessValue: wellnessValue,
-                      stressValue: stressValue,
-                    ),
+              // No sessions or readings yet: show the sample trends, with
+              // their Demo badges, rather than an empty screen.
+              child: _buildData(
+                context,
+                trendIsDemo: trendIsDemo,
+                wellnessValue: wellnessValue,
+                stressValue: stressValue,
+              ),
             ),
           ),
         ],
@@ -342,7 +340,13 @@ class _AnalyticsContentState extends State<_AnalyticsContent> {
         children: [
           Row(
             children: [
-              Text('Wellness Trend', style: AppTypography.title),
+              Flexible(
+                child: Text(
+                  'Wellness Trend',
+                  style: AppTypography.title,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               if (trendIsDemo) ...[
                 const SizedBox(width: 8),
                 const DemoBadge(),

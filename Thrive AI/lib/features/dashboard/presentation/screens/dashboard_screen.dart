@@ -11,7 +11,6 @@ import '../../../../shared/models/vital_sign.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/async_loader.dart';
 import '../../../../shared/widgets/demo_badge.dart';
-import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../../shared/widgets/section_title.dart';
 import '../../../../shared/widgets/skeleton_loader.dart';
@@ -134,14 +133,23 @@ class _DashboardContentState extends State<_DashboardContent> {
   Widget build(BuildContext context) {
     final data = widget.data;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final vitals = _vitals(data.latestVitals);
+    // With no live readings yet, the whole dashboard shows sample content
+    // (every card carries a Demo badge) instead of an empty screen.
+    final isDemo = !data.hasData;
+    final vitals = isDemo
+        ? const [VitalsMock.heartRate, VitalsMock.sleep, VitalsMock.hrv]
+        : _vitals(data.latestVitals);
     // Week = real backend trend; Month has no backend source (demo content).
-    final isMoodDemo = _moodPeriod != ChartPeriod.week;
-    final moodPoints = _moodPeriod == ChartPeriod.week
+    final isMoodDemo = isDemo || _moodPeriod != ChartPeriod.week;
+    final moodPoints = isDemo
+        ? (_moodPeriod == ChartPeriod.week
+              ? DashboardMock.weeklyMood
+              : DashboardMock.monthlyMood)
+        : _moodPeriod == ChartPeriod.week
         ? _weeklyMood(data.weeklySeries)
         : DashboardMock.monthlyMood;
 
-    final insight = _insight(data);
+    final insight = isDemo ? DashboardMock.insight : _insight(data);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -149,7 +157,10 @@ class _DashboardContentState extends State<_DashboardContent> {
         children: [
           WellnessScoreHeader(
             name: _firstName,
-            score: data.wellnessScore ?? 0,
+            score: isDemo
+                ? DashboardMock.wellnessScore
+                : (data.wellnessScore ?? 0),
+            isDemo: isDemo,
             moodEmoji: widget.mood.emoji,
             moodLabel: widget.mood.label,
             onBellTap: () =>
@@ -162,16 +173,15 @@ class _DashboardContentState extends State<_DashboardContent> {
               // to actually use the extra width instead of being squeezed
               // into the phone-oriented default.
               maxWidth: context.isTablet ? 900 : Breakpoints.contentMaxWidth,
-              child: data.hasData
-                  ? _LiveBody(
-                      vitals: vitals,
-                      insight: insight,
-                      moodPeriod: _moodPeriod,
-                      moodPoints: moodPoints,
-                      moodIsDemo: isMoodDemo,
-                      onPeriodChanged: (p) => setState(() => _moodPeriod = p),
-                    )
-                  : const _DashboardEmpty(),
+              child: _LiveBody(
+                vitals: vitals,
+                insight: insight,
+                insightIsDemo: isDemo,
+                moodPeriod: _moodPeriod,
+                moodPoints: moodPoints,
+                moodIsDemo: isMoodDemo,
+                onPeriodChanged: (p) => setState(() => _moodPeriod = p),
+              ),
             ),
           ),
         ],
@@ -282,29 +292,11 @@ class _DashboardSkeleton extends StatelessWidget {
   }
 }
 
-/// Empty state mirroring the backend's `has_data:false` payload.
-class _DashboardEmpty extends StatelessWidget {
-  const _DashboardEmpty();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: 32),
-      child: EmptyState(
-        icon: LucideIcons.activity,
-        title: 'No readings yet',
-        message:
-            'Start a session and connect your device to see your wellness '
-            'score, vitals and trends here.',
-      ),
-    );
-  }
-}
-
 class _LiveBody extends StatelessWidget {
   const _LiveBody({
     required this.vitals,
     required this.insight,
+    required this.insightIsDemo,
     required this.moodPeriod,
     required this.moodPoints,
     required this.moodIsDemo,
@@ -313,6 +305,7 @@ class _LiveBody extends StatelessWidget {
 
   final List<VitalSign> vitals;
   final AiInsight insight;
+  final bool insightIsDemo;
   final ChartPeriod moodPeriod;
   final List<MoodPoint> moodPoints;
   final bool moodIsDemo;
@@ -378,6 +371,10 @@ class _LiveBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
+        if (insightIsDemo) ...[
+          const Align(alignment: Alignment.centerRight, child: DemoBadge()),
+          const SizedBox(height: 8),
+        ],
         AiInsightCard(
           insight: insight,
           onView: () => Navigator.pushNamed(
