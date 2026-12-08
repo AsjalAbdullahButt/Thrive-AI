@@ -24,6 +24,8 @@ enum BleConnectionPhase {
   connecting,
   connected, // subscribed and actively receiving HR notifications
   noData, // connected, but no notification arrived within the grace period
+  noHeartRateService, // connected, but discoverServices() found no 180D service
+  noDevicesFound, // scan completed with zero nearby advertisers
   disconnected,
 }
 
@@ -117,8 +119,6 @@ class BleHeartRateController extends ChangeNotifier {
     final found = await _scanForHeartRateDevice();
     if (_disposed) return;
     if (found == null) {
-      error = 'No heart-rate device found nearby. Make sure it’s on, unlocked, and in range.';
-      _setPhase(BleConnectionPhase.disconnected);
       return;
     }
 
@@ -147,6 +147,11 @@ class BleHeartRateController extends ChangeNotifier {
       await FlutterBluePlus.stopScan();
       await _scanSub?.cancel();
       _scanSub = null;
+    }
+    if (found == null) {
+      error = 'No Bluetooth devices found nearby. Make sure Bluetooth '
+          '(and, on older Android, Location) is turned on.';
+      _setPhase(BleConnectionPhase.noDevicesFound);
     }
     return found;
   }
@@ -179,6 +184,12 @@ class BleHeartRateController extends ChangeNotifier {
       _setPhase(BleConnectionPhase.noData);
       _armNoDataTimer();
       _windowTimer = Timer.periodic(_windowDuration, (_) => _submitWindow());
+    } on StateError {
+      error = 'This device doesn’t broadcast standard Bluetooth heart-rate '
+          'data — it may only work with its own app. Try a dedicated BLE '
+          'heart-rate strap instead.';
+      await _teardownDevice();
+      _setPhase(BleConnectionPhase.noHeartRateService);
     } catch (e) {
       error = 'Could not connect to the device. Please try again.';
       await _teardownDevice();

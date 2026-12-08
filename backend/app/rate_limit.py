@@ -20,7 +20,6 @@ import logging
 import jwt
 from jwt import InvalidTokenError
 from slowapi import Limiter
-from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -109,8 +108,12 @@ def is_redis_backed() -> bool:
     return _storage_uri is not None
 
 
-def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
-    """Return HTTP 429 with the exact message the Flutter ApiClient renders."""
+def rate_limit_exceeded_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Return HTTP 429 with the exact message the Flutter ApiClient renders.
+
+    `exc` is typed as the base `Exception` (not `RateLimitExceeded`) to match
+    Starlette's `add_exception_handler` signature exactly — this handler is
+    only ever registered for `RateLimitExceeded` and never reads `exc`."""
     logger.info("Rate limit hit on %s by %s", request.url.path, rate_limit_key(request))
     return JSONResponse(
         status_code=429,

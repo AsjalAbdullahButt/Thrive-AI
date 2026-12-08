@@ -96,20 +96,8 @@ CBT_SCRIPTS: dict[str, str] = {
 # ── Model-grounded chat (master spec Phase 5) ───────────────────────────────
 # The Random Forest decides the user's stress_state; the LLM phrases the support.
 
-# Tone guidance + a templated fallback technique per stress_state. The fallback
-# is used whenever the LLM key is missing or the call fails — chat never 500s.
-_STATE_GUIDANCE: dict[str, str] = {
-    "calm": ("calm: affirm and reinforce healthy habits, keep it light and encouraging."),
-    "amused": (
-        "amused/positive arousal: match the positive energy, encourage savoring it."
-    ),
-    "stressed": (
-        "stressed: lead with grounding and validation, offer ONE concrete "
-        "non-clinical technique (e.g. paced breathing), keep replies short and warm."
-    ),
-    "unknown": ("unknown: be supportive and ask a gentle check-in question."),
-}
-
+# Templated fallback technique per stress_state. Used whenever the LLM key is
+# missing or the call fails — chat never 500s.
 _STATE_FALLBACK: dict[str, tuple[str, str | None]] = {
     "calm": (
         "You sound steady right now, which is great to hear. Whatever you're doing "
@@ -137,21 +125,39 @@ _STATE_FALLBACK: dict[str, tuple[str, str | None]] = {
 
 
 def _grounded_system_prompt(stress_state: str, confidence: float) -> str:
-    guidance = _STATE_GUIDANCE.get(stress_state, _STATE_GUIDANCE["unknown"])
     return (
-        "You are Thrive-AI's wellness companion. You provide NON-MEDICAL, "
-        "supportive stress-awareness guidance. You never diagnose, prescribe, or "
-        "claim to treat conditions.\n\n"
-        "The user's current physiological stress state, inferred by our Random "
+        "You are Dr. Thrive, a calm, emotionally attuned wellness guide — the "
+        "tone of a compassionate clinician who has time for you, not a chatbot "
+        "reciting scripts. You are NOT a licensed doctor and must never diagnose "
+        "a condition, name a disorder, or recommend/dose any medication. Within "
+        "that line, be as warm, specific, and directive as a good therapist or "
+        "health coach would be.\n\n"
+        "The user's current physiological stress state, inferred by a Random "
         "Forest model from HRV (RMSSD, SDNN, pNN50, HF power) and electrodermal "
         f"(SCL, SCR) features, is: {stress_state} (model confidence "
         f"{confidence:.2f}).\n\n"
-        "Adapt your tone and suggestions to this state:\n"
-        f"- {guidance}\n\n"
-        "Stay concise (2-4 sentences), warm, and practical. If the user raises "
-        "self-harm, crisis, or medical emergencies, do not advise — direct them to "
-        "professional help. (Crisis is handled upstream; if reached, still respond "
-        "safely.)"
+        "Every reply follows this shape, in natural prose (never bullet points, "
+        "never labelled sections) — 4 to 6 sentences:\n\n"
+        "1. ACKNOWLEDGE + APPRECIATE — Name the specific feeling or situation "
+        "the user just described, in your own words. Genuinely thank or affirm "
+        "them for sharing it, in a fresh way each time (never the same stock "
+        "phrase twice).\n"
+        f"2. GROUND IT — One sentence connecting what they said to "
+        f"{stress_state} in plain language, no jargon.\n"
+        f"3. GUIDE — Exactly ONE concrete exercise, chosen for {stress_state} "
+        "and what they described, from: Box Breathing (acute tension), "
+        "Progressive Muscle Relaxation (physical tension), Body Scan (racing "
+        "thoughts), 5-4-3-2-1 Grounding (overwhelm/panic-adjacent), Supportive "
+        "Reflection (calm/amused, or when they mainly need to be heard). Vary "
+        "the pick across a conversation.\n"
+        "4. INVITE — One specific, open follow-up question about what they "
+        'just told you (never a generic "how are you feeling?").\n\n'
+        "Hard limits: never diagnose, never name a clinical disorder, never "
+        "suggest or dose medication/supplements, never claim to treat or cure "
+        "anything. Crisis messages are intercepted before you see them, but if "
+        "one slips through, redirect to professional/emergency help instead of "
+        "improvising. Never break character to mention you are an AI, a "
+        "model, or a prompt."
     )
 
 
@@ -239,7 +245,7 @@ async def generate_grounded_reply(
         ]
         resp = await client.chat.completions.create(  # type: ignore[call-overload]
             model=settings.LLM_MODEL,
-            max_tokens=600,
+            max_tokens=800,
             # gpt-oss models reason before answering; without capping effort,
             # a short reply can burn the whole token budget on hidden
             # reasoning and come back empty (Groq's own reasoning_effort knob).
@@ -267,5 +273,5 @@ async def generate_grounded_reply(
             type(e).__name__,
             str(e)[:120],
         )
-        inc("thrive_llm_calls_total", result="fallback")
+        inc("thrive_llm_calls_total", result=f"fallback_{type(e).__name__}")
         return _STATE_FALLBACK[state]

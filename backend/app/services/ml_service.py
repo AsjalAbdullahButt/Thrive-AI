@@ -140,16 +140,17 @@ class MLService:
             )
 
         # Resolve which class index represents 'stress' (don't assume index 1).
-        self.stress_class: int | None = None
+        stress_class: int | None = None
         for cls, name in self.label_map.items():
             if "stress" in name.lower():
-                self.stress_class = cls
+                stress_class = cls
                 break
-        if self.stress_class is None:
+        if stress_class is None:
             raise RuntimeError(
                 f"No 'stress' class found in label_map {self.label_map}; cannot "
                 f"derive estimated_stress."
             )
+        self.stress_class: int = stress_class
         self._stress_pos = self.classes_.index(self.stress_class)
 
         # Semantic stress_state per raw label (config-overridable). Drives the

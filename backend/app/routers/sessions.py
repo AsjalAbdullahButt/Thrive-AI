@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -141,7 +143,7 @@ async def end_session(
         post = float(session.pre_stress)
 
     session.end_time = utcnow()
-    session.post_stress = round(post, 2)
+    session.post_stress = Decimal(str(round(post, 2)))
     session.mood_tag = mood_tag_for(post)
     if body and body.pss_post_score is not None:
         session.pss_post_score = body.pss_post_score

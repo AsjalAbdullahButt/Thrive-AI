@@ -27,6 +27,8 @@ class BleHeartRateCard extends StatelessWidget {
     BleConnectionPhase.connecting => 'Connecting…',
     BleConnectionPhase.connected => 'Connected — receiving heart rate',
     BleConnectionPhase.noData => 'Connected, waiting for a reading…',
+    BleConnectionPhase.noHeartRateService => 'No heart-rate service on this device',
+    BleConnectionPhase.noDevicesFound => 'No devices found nearby',
     BleConnectionPhase.permissionDenied => 'Bluetooth permission denied',
     BleConnectionPhase.unsupported => 'Bluetooth LE not supported on this device',
     BleConnectionPhase.disconnected => 'Disconnected',

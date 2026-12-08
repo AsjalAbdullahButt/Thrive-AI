@@ -92,6 +92,13 @@ async def lifespan(app: FastAPI):
     app.state.guardrail = get_guardrail(settings.SAFETY_MODE)
     logger.info("Safety guardrail: %s", type(app.state.guardrail).__name__)
 
+    logger.info(
+        "LLM config: GROQ_API_KEY set=%s len=%d, LLM_MODEL=%s",
+        bool(settings.GROQ_API_KEY),
+        len(settings.GROQ_API_KEY),
+        settings.LLM_MODEL,
+    )
+
     logger.info("Thrive-AI backend ready.")
     yield
 
